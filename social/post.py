@@ -89,7 +89,8 @@ def post_story(day, man, me, hour):
 def post_one_story(day, man, me, idx):
     stories = man.get("stories", [])
     name = stories[idx]
-    params = {"media_type": "STORIES", "image_url": f"{SITE}/{day}/{name}"}
+    url = f"{SITE}/{day}/{name}"
+    params = {"media_type": "STORIES", ("video_url" if name.endswith(".mp4") else "image_url"): url}
     tags = man.get("story_tags", [])
     if idx < len(tags) and tags[idx]:
         params["user_tags"] = json.dumps([{"username": tags[idx].lstrip("@")}])
@@ -137,7 +138,8 @@ def finish(mode, me):
     if mode == "prepare":   # proves posting permission: builds a Story draft and does NOT publish it
         day = dt.datetime.now(LA).date()
         man = manifest(day.isoformat())
-        c = api("POST", f"{me['user_id']}/media", media_type="STORIES", image_url=f"{SITE}/{day}/{man['stories'][0]}")
+        first = man['stories'][0]
+        c = api("POST", f"{me['user_id']}/media", media_type="STORIES", **{("video_url" if first.endswith(".mp4") else "image_url"): f"{SITE}/{day}/{first}"})
         wait_ready(c["id"])
         print("Draft ready (not published): posting permission works")
         return

@@ -8,7 +8,7 @@ approved step.
 Usage: python social/render.py [--date YYYY-MM-DD] [--out DIR]
 Env:   FEED_URL, HANDLES_CSV (published IG Handles tab), HANDLES_JSON (override for tests)
 """
-import argparse, base64, csv, datetime as dt, html, io, json, os, pathlib, re, urllib.request, zoneinfo
+import argparse, base64, csv, datetime as dt, html, io, json, os, pathlib, re, tempfile, urllib.parse, urllib.request, zoneinfo
 
 LA = zoneinfo.ZoneInfo("America/Los_Angeles")
 HERE = pathlib.Path(__file__).resolve().parent
@@ -87,6 +87,61 @@ DIA = ('<svg class="dia" viewBox="54 32 18 18"><defs><linearGradient id="dg" x2=
        '<path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="url(#dg)"/></svg>')
 APPLE = '<svg viewBox="0 0 24 24" class="bi"><path fill="#F5F8FF" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4.1 2.4-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4.1zM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>'
 PLAY = '<svg viewBox="0 0 24 24" class="bi"><path fill="#89BDE2" d="M4 2.5 14.5 12 4 21.5c-.4-.2-.6-.6-.6-1.1V3.6c0-.5.2-.9.6-1.1z"/><path fill="#FFD477" d="M17.6 9.2 14.5 12l3.1 2.8 3.4-1.9c.9-.5.9-1.4 0-1.9z"/><path fill="#267BE4" d="M14.5 12 4 21.5c.4.2.9.2 1.4-.1l12.2-6.6z"/><path fill="#D7EEFF" d="M14.5 12 17.6 9.2 5.4 2.6C4.9 2.3 4.4 2.3 4 2.5z"/></svg>'
+
+
+BEATS_URL = os.environ.get("BEATS_URL", "")   # Pi Bridge: lists/serves tracks from the "4Us Story Beats" Drive folder
+STORY_SECONDS = 6
+
+def load_beats(tmp):
+    """Downloads the royalty-free tracks Radha drops in the Story Beats folder. Returns local file paths."""
+    if not BEATS_URL:
+        return []
+    try:
+        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1")).get("files", [])
+    except Exception as e:
+        print("beats: list failed", e); return []
+    out = []
+    for f in files[:40]:
+        try:
+            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]), timeout=90))
+            if r.get("ok"):
+                pth = pathlib.Path(tmp) / (re.sub(r"[^A-Za-z0-9._-]", "_", f["name"]) or f["id"])
+                pth.write_bytes(base64.b64decode(r["b64"]))
+                out.append(pth)
+        except Exception as e:
+            print("beats: skipped", f.get("name"), e)
+    return sorted(out)
+
+def best_start(track, seconds=STORY_SECONDS):
+    """Start each song at its strongest part: the loudest stretch, skipping the intro and the fade-out."""
+    import subprocess, array
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(track), "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+                         capture_output=True).stdout
+    a = array.array("h", raw)
+    sr = 4000
+    secs = len(a) // sr
+    if secs <= seconds + 2:
+        return 0
+    energy = []
+    for k in range(secs):
+        chunk = a[k * sr:(k + 1) * sr]
+        energy.append(sum(x * x for x in chunk[::8]) / max(1, len(chunk) // 8))
+    lo, hi = int(secs * .12), max(int(secs * .12) + 1, secs - seconds - int(secs * .08))
+    best, at = -1, lo
+    for k in range(lo, hi):
+        e = sum(energy[k:k + seconds])
+        if e > best:
+            best, at = e, k
+    return at
+
+def story_video(img, track, dst):
+    import subprocess
+    st = best_start(track)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(img),
+                    "-ss", str(st), "-t", str(STORY_SECONDS), "-i", str(track),
+                    "-t", str(STORY_SECONDS), "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "20",
+                    "-pix_fmt", "yuv420p", "-af", f"afade=t=in:d=0.4,afade=t=out:st={STORY_SECONDS-0.6}:d=0.6",
+                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst)], check=True)
 
 def season_note(day):
     m, d = day.month, day.day
@@ -310,6 +365,18 @@ window.draw(0);
 </div>"""
             man["stories"].append(shot(SW, SH, end_s, "story-99-end.jpg"))
         br.close()
+    with tempfile.TemporaryDirectory() as td:
+        beats = load_beats(td) if VIDEO else []
+        if beats:
+            vids = []
+            for i, name in enumerate(man["stories"]):
+                track = beats[(day.toordinal() * 3 + i) % len(beats)]   # rotate through the folder, different mix each day
+                mp4 = name.replace(".jpg", ".mp4")
+                story_video(out / name, track, out / mp4)
+                vids.append(mp4)
+            man["story_music"] = [beats[(day.toordinal() * 3 + i) % len(beats)].name for i in range(len(vids))]
+            man["stories"] = vids
+            print("stories with music:", len(vids))
     byid = {it["id"]: it for it in items}
     for post in man["posts"]:
         head = f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
