@@ -134,6 +134,13 @@ def main():
 def finish(mode, me):
     if mode == "check":
         return
+    if mode == "prepare":   # proves posting permission: builds a Story draft and does NOT publish it
+        day = dt.datetime.now(LA).date()
+        man = manifest(day.isoformat())
+        c = api("POST", f"{me['user_id']}/media", media_type="STORIES", image_url=f"{SITE}/{day}/{man['stories'][0]}")
+        wait_ready(c["id"])
+        print("Draft ready (not published): posting permission works")
+        return
     now = dt.datetime.now(LA)
     day = now.date()
     man = manifest(day.isoformat())
