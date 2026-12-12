@@ -280,6 +280,17 @@ window.draw=function(t){{
   const d=document.getElementById('dia'); if(d) d.style.display='inline-block', d.style.transform=`scale(${{pulse}})`;
   const m=document.getElementById('mark'); m.style.transform=`translateY(${{Math.sin(t*Math.PI*2/PERIOD)*6}}px)`;
 }};
+window.fan=function(){{
+  const spread = N>1 ? Math.min(118, 46 + 9*(N-1)) : 0; const m=document.getElementById('mark');
+  m.style.top='120px'; m.style.left='435px'; m.style.width='210px'; m.style.transform='none';
+  cards.forEach((c,i)=>{{
+    const th = N>1 ? -spread/2 + i*spread/(N-1) : 0;
+    c.style.width='250px'; c.style.height='313px';
+    c.style.transformOrigin='50% 190%';
+    c.style.transform=`translate(415px,${{350 + Math.abs(th)*0.1}}px) rotate(${{th}}deg)`;
+    c.style.opacity='1'; c.style.filter='drop-shadow(0 18px 30px rgba(0,0,0,.45))'; c.style.zIndex=10+i;
+  }});
+}};
 window.draw(0);
 </script>"""
 
@@ -288,9 +299,11 @@ window.draw(0);
             pg = br.new_page(viewport={"width": W, "height": H})
             pg.set_content(doc(W, H, day, body), wait_until="load")
             pg.wait_for_timeout(400)
-            pg.evaluate("draw(0)")
-            pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)   # clean still: grid cover + preview
+            pg.evaluate("fan()")
+            pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)   # still cover: fanned deck of this post's events
             if VIDEO:
+                pg.set_content(doc(W, H, day, body), wait_until="load")
+                pg.wait_for_timeout(300)
                 import subprocess, tempfile
                 with tempfile.TemporaryDirectory() as td:
                     frames = int(FPS * DURATION)
@@ -321,7 +334,7 @@ window.draw(0);
             chunk = items[start:start + size]
             start += size
             base = f"post{pi}-00-opener"
-            opener_video(pi, parts, [it["art"] for it in chunk[:8]], base)
+            opener_video(pi, parts, [it["art"] for it in chunk[:9]], base)
             post = {"part": pi, "of": parts, "slides": [base + ".jpg"], "cover": base + ".jpg", "events": []}
             man["carousel"].append(base + ".jpg")
 
