@@ -73,7 +73,7 @@
         <h1 id="heroH">Host with <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></h1>
         <p id="heroP">No forms to fight with. Tell us about your event, and we'll set up the rest with you.</p>
       </div>
-      <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>Done-for-you promo kit</span><span>A spotlight on <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></span><span>Tickets or RSVPs</span></div>
+      <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>Done-for-you promo kit</span><span>A spotlight on you, made by 4Us</span><span>Tickets or RSVPs</span></div>
 
       <div class="sb-ticket">
         <div class="sb-trim" aria-hidden="true">◇ ◆ ◇</div>
@@ -86,7 +86,7 @@
           <div class="sb-thumbs" id="thumbs"></div>
           <div class="hv-bar"><i id="bar"></i></div>
           <div class="hv-qcard">
-            <div class="hv-qtop"><span class="hv-qn" id="qn"></span><button class="hv-say" id="say" type="button">🔊 Hear it</button></div>
+            <div class="hv-qtop"><span class="hv-qn" id="qn"></span></div>
             <p class="hv-q" id="q"></p>
             <p class="hv-qhint" id="qhint"></p>
           </div>
@@ -127,7 +127,7 @@
           <ul class="hv-done-list" id="doneList">
             <li><b>Next:</b> we draft your event page from what you told us, so it's ready when we reach out.</li>
             <li><b>Then:</b> we confirm the details, your tickets or RSVPs, and payouts straight to you.</li>
-            <li><b>After:</b> your promo kit and a spotlight on 4Us.</li>
+            <li><b>After:</b> your promo kit, plus a spotlight on you, made by 4Us.</li>
           </ul>
           <a class="sb-ghost" href="/">Back to CUR8</a>
         </section>
@@ -183,15 +183,10 @@ function showQ() {
   $('ans').value = A[x.k] || ''; $('bar').style.width = (qi / list.length * 100) + '%';
   $('prev').style.visibility = qi ? 'visible' : 'hidden';
   $('next').textContent = qi === list.length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip');
-  if (readAloud) speak(x.q);
 }
 $('ans').oninput = () => { $('next').textContent = qi === visible().length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip'); };
 function keep() { const x = visible()[qi]; if (x) A[x.k] = $('ans').value.trim(); }
 
-// read questions out loud (tap 🔊 once and the rest are read too)
-let readAloud = false;
-function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1; speechSynthesis.speak(u); } catch (e) {} }
-$('say').onclick = () => { readAloud = true; speak($('q').textContent); };
 
 // ---- voice: live speech-to-text, plus one voice note of the whole thing ----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -216,7 +211,7 @@ function finishNote() { return new Promise(res => {
 function stopListening() { if (!live) return; rec && rec.stop(); mediaRec && mediaRec.state === 'recording' && mediaRec.pause(); clearInterval(timer); setLive(false); tick(); keep(); }
 $('mic').onclick = async () => {
   if (live) return stopListening();
-  $('msg1').textContent = ''; try { speechSynthesis.cancel(); } catch (e) {}
+  $('msg1').textContent = '';
   if (!(await ensureNote()) && !SR) return;
   if (SR) {
     rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
