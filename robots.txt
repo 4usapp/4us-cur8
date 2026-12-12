@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cur8.4us.co/sitemap.xml
