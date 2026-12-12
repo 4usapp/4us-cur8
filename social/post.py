@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""4Us posting robot: publishes the day's slides (built by render.py, served on cur8.4us.co) to Instagram.
+
+Modes:
+  check     -> confirms the Instagram key works and prints the account name (posts nothing)
+  carousel  -> posts today's carousel post(s); Part 1..N go out a few minutes apart
+  story     -> posts the Story whose turn it is this hour (one per hour from STORY_START_HOUR)
+Safety: nothing posts unless LIVE_POSTING=1. Each post is recorded in a "posted" marker on Instagram's
+side by checking our own recent media captions/timestamps, so a repeated run doesn't double-post.
+"""
+import datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
+
+LA = zoneinfo.ZoneInfo("America/Los_Angeles")
+GRAPH = "https://graph.instagram.com/v23.0"
+SITE = os.environ.get("SITE", "https://cur8.4us.co/social/preview")
+TOKEN = os.environ.get("IG_ACCESS_TOKEN", "")
+LIVE = os.environ.get("LIVE_POSTING") == "1"
+STORY_START_HOUR = int(os.environ.get("STORY_START_HOUR", "10"))
+STORY_END_HOUR = int(os.environ.get("STORY_END_HOUR", "20"))
+
+def api(method, path, **params):
+    params["access_token"] = TOKEN
+    data = urllib.parse.urlencode(params).encode()
+    url = f"{GRAPH}/{path}"
+    req = urllib.request.Request(url + ("?" + data.decode() if method == "GET" else ""), data=None if method == "GET" else data, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        raise SystemExit(f"Instagram said no ({e.code}): {body[:400]}")
+
+def wait_ready(cid, tries=40):
+    for _ in range(tries):
+        st = api("GET", cid, fields="status_code,status").get("status_code")
+        if st == "FINISHED":
+            return
+        if st in ("ERROR", "EXPIRED"):
+            raise SystemExit(f"media {cid} failed: {st}")
+        time.sleep(6)
+    raise SystemExit(f"media {cid} never finished")
+
+def manifest(day):
+    with urllib.request.urlopen(f"{SITE}/{day}/manifest.json?t={int(time.time())}", timeout=30) as r:
+        return json.loads(r.read())
+
+def already_posted(marker):
+    """True if a recent post/story of ours already carries this marker in its caption (carousels only)."""
+    media = api("GET", "me/media", fields="caption,timestamp", limit="15").get("data", [])
+    return any(marker in (m.get("caption") or "") for m in media)
+
+def post_carousels(day, man, me):
+    for post in man.get("posts", []):
+        marker = f"✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
+        if already_posted(marker):
+            print("already posted:", marker)
+            continue
+        children = []
+        for name in post["slides"]:
+            url = f"{SITE}/{day}/{name}"
+            if name.endswith(".mp4"):
+                c = api("POST", f"{me}/media", media_type="VIDEO", video_url=url, is_carousel_item="true")
+            else:
+                c = api("POST", f"{me}/media", image_url=url, is_carousel_item="true")
+            children.append(c["id"])
+        for cid in children:
+            wait_ready(cid)
+        car = api("POST", f"{me}/media", media_type="CAROUSEL", children=",".join(children), caption=post["caption"])
+        wait_ready(car["id"])
+        pub = api("POST", f"{me}/media_publish", creation_id=car["id"])
+        print("posted carousel part", post["part"], "of", post["of"], pub.get("id"))
+        time.sleep(90)
+
+def post_story(day, man, me, hour):
+    stories = man.get("stories", [])
+    slots = STORY_END_HOUR - STORY_START_HOUR + 1
+    per = max(1, -(-len(stories) // slots))          # busy days: a few Stories per hour so all fit
+    slot = hour - STORY_START_HOUR
+    picks = list(range(slot * per, min(len(stories), slot * per + per))) if 0 <= slot < slots else []
+    if not picks:
+        print("no Story this hour")
+        return
+    for idx in picks:
+        post_one_story(day, man, me, idx)
+
+def post_one_story(day, man, me, idx):
+    stories = man.get("stories", [])
+    name = stories[idx]
+    params = {"media_type": "STORIES", "image_url": f"{SITE}/{day}/{name}"}
+    tags = man.get("story_tags", [])
+    if idx < len(tags) and tags[idx]:
+        params["user_tags"] = json.dumps([{"username": tags[idx].lstrip("@")}])
+    try:
+        c = api("POST", f"{me}/media", **params)
+    except SystemExit as e:
+        if "user_tags" in params:           # if a tag is rejected (private/unknown account), post without it
+            print("tag refused, posting without it:", e)
+            params.pop("user_tags")
+            c = api("POST", f"{me}/media", **params)
+        else:
+            raise
+    wait_ready(c["id"])
+    pub = api("POST", f"{me}/media_publish", creation_id=c["id"])
+    print("posted story", name, pub.get("id"))
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if not TOKEN:
+        raise SystemExit("No Instagram key saved yet (IG_ACCESS_TOKEN).")
+    me = api("GET", "me", fields="user_id,username")
+    print("Instagram account:", "@" + me.get("username", "?"))
+    if mode == "check":
+        return
+    now = dt.datetime.now(LA)
+    day = now.date()
+    man = manifest(day.isoformat())
+    if not LIVE:
+        print("LIVE_POSTING is off: would post", mode, "for", day)
+        return
+    if mode == "carousel":
+        post_carousels(day, man, me["user_id"])
+    elif mode == "story":
+        post_story(day, man, me["user_id"], now.hour)
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,37 @@
+name: Post to Instagram
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check, carousel or story"
+        default: check
+  schedule:
+    - cron: "11 16,17 * * *"           # carousel ~9:11 AM LA (runs at both PST/PDT hours; the script posts once)
+    - cron: "41 17-23 * * *"           # Stories: hourly ~10:41 AM to ~3:41 PM LA
+    - cron: "41 0-4 * * *"             # ...and ~4:41 PM to ~8:41 PM LA
+permissions:
+  contents: read
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Post
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          LIVE_POSTING: ${{ vars.LIVE_POSTING }}
+          STORY_START_HOUR: "10"
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "${{ github.event.schedule }}" = "11 16,17 * * *" ]; then MODE=carousel; else MODE=story; fi
+          fi
+          HOUR=$(TZ=America/Los_Angeles date +%H)
+          if [ "$MODE" = "carousel" ] && [ "$HOUR" != "09" ]; then echo "Not 9 AM in LA (DST twin run), skipping"; exit 0; fi
+          python social/post.py "$MODE"
