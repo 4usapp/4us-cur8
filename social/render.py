@@ -118,13 +118,13 @@ def load_beats(tmp):
     if not BEATS_URL:
         return []
     try:
-        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1" + ("&set=weekend" if KIND == "weekend" else ""))).get("files", [])
+        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1")).get("files", [])
     except Exception as e:
         print("beats: list failed", e); return []
     out = []
     for f in files[:40]:
         try:
-            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]) + ("&set=weekend" if KIND == "weekend" else ""), timeout=90))
+            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]), timeout=90))
             if r.get("ok"):
                 pth = pathlib.Path(tmp) / (re.sub(r"[^A-Za-z0-9._-]", "_", f["name"]) or f["id"])
                 pth.write_bytes(base64.b64decode(r["b64"]))
@@ -155,20 +155,81 @@ def best_start(track, seconds=STORY_SECONDS):
             best, at = e, k
     return at
 
-def story_video(img, track, dst):
+STORY_V = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30",
+           "-profile:v", "high", "-level", "4.1", "-c:a", "aac", "-ar", "44100", "-b:a", "128k", "-movflags", "+faststart"]
+FILL_916 = ("[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=40:2,"
+            "eq=brightness=-0.18[bg];[bg][b]overlay=0:(H-h)/2,setsar=1[v]")
+
+def story_916(src, dst):
+    """Instagram Stories want 9:16: the 4:5 orbit sits on a blurred copy of itself (silent)."""
     import subprocess
-    st = best_start(track)
-    if str(img).endswith(".mp4"):   # the orbit opener: keep the picture, put the beat under it
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(img), "-ss", str(st), "-i", str(track),
-                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-shortest",
-                        "-af", "afade=t=in:d=0.4,afade=t=out:st=8.2:d=0.8", "-c:a", "aac", "-b:a", "128k",
-                        "-movflags", "+faststart", str(dst)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                    "-filter_complex", FILL_916, "-map", "[v]", "-map", "1:a", "-shortest"] + STORY_V + [str(dst)], check=True)
+
+def media_seconds(path):
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+def story_video(img, track, dst, start, length):
+    """One Story with music: `length` seconds of `track` starting at `start` (the songs play straight through, Story after Story)."""
+    import subprocess
+    fade = f"afade=t=in:d=0.25,afade=t=out:st={max(0.1, length - 0.4)}:d=0.4"
+    if str(img).endswith(".mp4"):   # the orbit opener: keep the picture (made 9:16), put the song under it
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(img), "-ss", str(start), "-t", str(length), "-i", str(track),
+                        "-filter_complex", FILL_916, "-map", "[v]", "-map", "1:a", "-shortest", "-af", fade] + STORY_V + [str(dst)], check=True)
         return
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(img),
-                    "-ss", str(st), "-t", str(STORY_SECONDS), "-i", str(track),
-                    "-t", str(STORY_SECONDS), "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "20",
-                    "-pix_fmt", "yuv420p", "-af", f"afade=t=in:d=0.4,afade=t=out:st={STORY_SECONDS-0.6}:d=0.6",
-                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst)], check=True)
+                    "-ss", str(start), "-t", str(length), "-i", str(track), "-t", str(length), "-tune", "stillimage",
+                    "-af", fade] + STORY_V + [str(dst)], check=True)
+
+# ---- music log: songs play straight through across Stories, and every use is written down ----
+MUSIC_LOG = pathlib.Path(__file__).resolve().parent / "music-log.csv"
+MUSIC_COLS = ["date", "post", "story", "song", "from_sec", "to_sec"]
+
+def music_log():
+    if not MUSIC_LOG.exists():
+        return []
+    with MUSIC_LOG.open() as f:
+        return list(csv.DictReader(f))
+
+def plan_music(day, kind, names, beats):
+    """Gives each Story the next slice of the playlist. Same date+post again (a rebuild) reuses what it got before."""
+    log = music_log()
+    label = {"today": "Daily Stories", "weekend": "Weekend roll call", "ahead": "Coming up"}.get(kind, kind)
+    byname = {b.name: b for b in beats}
+    old = [r for r in log if r["date"] == day.isoformat() and r["post"] == label]
+    if old and all(r["song"] in byname for r in old) and [r["story"] for r in old] == list(names):
+        return [(byname[r["song"]], float(r["from_sec"]), float(r["to_sec"]) - float(r["from_sec"])) for r in old]
+    if day > dt.datetime.now(LA).date() + dt.timedelta(days=1):
+        return None                      # too far ahead: music is picked a day before, so songs stay in posting order
+    order = sorted(beats, key=lambda b: b.name.lower())
+    lens = {b.name: media_seconds(b) for b in order}
+    i, pos = 0, 0.0
+    if log:                              # pick up where the last Story left off
+        last = log[-1]
+        names_sorted = [b.name for b in order]
+        if last["song"] in names_sorted:
+            i, pos = names_sorted.index(last["song"]), float(last["to_sec"])
+    plan, rows = [], []
+    for n in names:
+        need = 9.0 if n.endswith(".mp4") else float(STORY_SECONDS)
+        for _ in range(len(order) + 1):
+            if pos + need <= lens[order[i].name]:
+                break
+            i, pos = (i + 1) % len(order), 0.0   # song finished: next song from the top
+        b = order[i]
+        plan.append((b, pos, need))
+        rows.append({"date": day.isoformat(), "post": label, "story": n, "song": b.name, "from_sec": f"{pos:.0f}", "to_sec": f"{pos + need:.0f}"})
+        pos += need
+    keep = [r for r in log if not (r["date"] == day.isoformat() and r["post"] == label)]
+    with MUSIC_LOG.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=MUSIC_COLS); w.writeheader(); w.writerows(keep + rows)
+    return plan
 
 def season_note(day):
     m, d = day.month, day.day
@@ -419,16 +480,21 @@ window.draw(0);
         br.close()
     with tempfile.TemporaryDirectory() as td:
         beats = load_beats(td) if VIDEO else []
-        if beats:
+        plan = plan_music(day, KIND, man["stories"], beats) if beats else None
+        if plan:
             vids = []
-            for i, name in enumerate(man["stories"]):
-                track = beats[(day.toordinal() * 3 + i) % len(beats)]   # rotate through the folder, different mix each day
+            for name, (track, start, length) in zip(man["stories"], plan):
                 mp4 = name.replace(".jpg", ".mp4") if name.endswith(".jpg") else name.replace(".mp4", "-music.mp4")
-                story_video(out / name, track, out / mp4)
+                story_video(out / name, track, out / mp4, start, length)
                 vids.append(mp4)
-            man["story_music"] = [beats[(day.toordinal() * 3 + i) % len(beats)].name for i in range(len(vids))]
+            man["story_music"] = [f"{t.name} {s:.0f}-{s + l:.0f}s" for t, s, l in plan]
             man["stories"] = vids
             print("stories with music:", len(vids))
+        else:                            # no songs yet: Stories go out silent, the orbit still made 9:16
+            for k, name in enumerate(man["stories"]):
+                if name.endswith(".mp4"):
+                    story_916(out / name, out / name.replace(".mp4", "-story.mp4"))
+                    man["stories"][k] = name.replace(".mp4", "-story.mp4")
     byid = {it["id"]: it for it in items}
     for post in man["posts"]:
         head = head0 + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")

@@ -78,17 +78,42 @@ def post_carousels(day, man, me, folder=None):
         time.sleep(90)
     return posted
 
+def stories_posted_today(me, day):
+    """How many Stories @4us.app has up from today (LA time). GitHub sometimes skips a scheduled run, so each run catches up."""
+    try:
+        data = api("GET", f"{me}/stories", fields="id,timestamp").get("data", [])
+    except SystemExit as e:
+        print("could not read today's Stories:", str(e)[:150]); return None
+    n = 0
+    for x in data:
+        ts = dt.datetime.strptime(x["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc).astimezone(LA)
+        n += ts.date() == day
+    return n
+
 def post_story(day, man, me, hour):
     stories = man.get("stories", [])
     slots = STORY_END_HOUR - STORY_START_HOUR + 1
     per = max(1, -(-len(stories) // slots))          # busy days: a few Stories per hour so all fit
     slot = hour - STORY_START_HOUR
-    picks = list(range(slot * per, min(len(stories), slot * per + per))) if 0 <= slot < slots else []
-    if not picks:
-        print("no Story this hour")
+    if slot < 0:
+        print("too early for Stories"); return
+    due = min(len(stories), (min(slot, slots - 1) + 1) * per)
+    done = stories_posted_today(me, day)
+    if done is None:
         return
-    for idx in picks:
-        post_one_story(day, man, me, idx)
+    if done >= due:
+        print(f"Stories up to date ({done} of {len(stories)})"); return
+    for idx in range(done, due):
+        try:
+            post_one_story(day, man, me, idx)
+        except SystemExit as e:                     # one bad Story must not block the rest
+            name = stories[idx]
+            print("Story failed:", name, str(e)[:200])
+            still = name.replace("-music.mp4", ".jpg").replace("-story.mp4", ".jpg").replace(".mp4", ".jpg")
+            if still != name:
+                print("posting its still picture instead:", still)
+                man["stories"][idx] = still
+                post_one_story(day, man, me, idx)
 
 def post_one_story(day, man, me, idx, folder=None):
     stories = man.get("stories", [])

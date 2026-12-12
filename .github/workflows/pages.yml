@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "7 13 * * *"   # ~5:07 AM Los Angeles: build today's posts preview
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -40,6 +40,10 @@ jobs:
           NEXT_MON=$(TZ=America/Los_Angeles date -d "$( [ $(TZ=America/Los_Angeles date +%u) = 1 ] && echo today || echo 'next monday')" +%F)
           KIND=weekend python social/render.py --date "$NEXT_THU"
           KIND=ahead python social/render.py --date "$NEXT_MON"
+          if ! git diff --quiet -- social/music-log.csv 2>/dev/null || [ -n "$(git status --porcelain social/music-log.csv)" ]; then
+            git config user.name "4Us robot"; git config user.email "robot@4us.co"
+            git add social/music-log.csv && git commit -m "Music log [skip ci]" && git push || echo "music log not saved this time"
+          fi
           python - <<'PY'
           import pathlib, html
           d = pathlib.Path("social/preview")
