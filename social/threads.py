@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Posts today's Threads line from the 4Us Content Calendar (Google Sheet, Calendar tab, published as CSV).
+"""Posts today's Threads line from the 4Us Content Calendar (private Google Sheet, read through the Pi Bridge).
 
 Only rows whose "Threads status" is Ready are posted. Set a row to Hold in the sheet to skip that day.
-Env: THREADS_TOKEN (secret), CALENDAR_CSV (published Calendar tab), LIVE_POSTING=1 to actually post.
+Env: THREADS_TOKEN (secret), LIVE_POSTING=1 to actually post. Edit days on made.4us.co/plan.
 """
-import csv, datetime as dt, io, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
+import datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
 
 LA = zoneinfo.ZoneInfo("America/Los_Angeles")
 TOKEN = os.environ.get("THREADS_TOKEN", "").strip().strip('"').strip("'")
-CAL = os.environ.get("CALENDAR_CSV", "")
+BRIDGE = os.environ.get("PLAN_URL", "https://script.google.com/macros/s/AKfycbycAmeoXoLQbf9zC4lv7hCwMNFWp4coS2ZkLdGxXdW1MgIKmqdFk7YbKsf6zFEKEazO/exec")
 LIVE = os.environ.get("LIVE_POSTING") == "1"
 API = "https://graph.threads.net/v1.0"
 
@@ -24,17 +24,12 @@ def call(method, path, **params):
         raise SystemExit(f"Threads said no ({e.code}): {e.read().decode()[:300]}")
 
 def todays_row(day):
-    with urllib.request.urlopen(CAL + ("&" if "?" in CAL else "?") + f"t={int(time.time())}", timeout=30) as r:
-        rows = list(csv.DictReader(io.StringIO(r.read().decode("utf-8"))))
-    for row in rows:
-        d = (row.get("Date") or "").strip()
-        try:
-            parsed = dt.date.fromisoformat(d) if "-" in d else dt.datetime.strptime(d, "%m/%d/%Y").date()
-        except ValueError:
-            continue
-        if parsed == day:
-            return row
-    return None
+    """Today's line from the private calendar, through the Pi Bridge (only today's row is exposed)."""
+    with urllib.request.urlopen(BRIDGE + "?plan=today&t=" + str(int(time.time())), timeout=60) as r:
+        j = json.loads(r.read())
+    if j.get("date") != day.isoformat():
+        return None
+    return {"Threads post": j.get("threads", ""), "Threads status": j.get("status", "")}
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "post"

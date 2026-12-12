@@ -31,7 +31,6 @@ jobs:
           LIVE_POSTING: ${{ vars.LIVE_POSTING }}
           STORY_START_HOUR: "10"
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
-          CALENDAR_CSV: ${{ vars.CALENDAR_CSV }}
         run: |
           MODE="${{ github.event.inputs.mode }}"
           if [ -z "$MODE" ]; then
