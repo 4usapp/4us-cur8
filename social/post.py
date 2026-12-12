@@ -18,6 +18,7 @@ if TOKEN.startswith("EAA"):          # a Facebook-login key: use the Facebook Gr
     GRAPH = "https://graph.facebook.com/v23.0"
 LIVE = os.environ.get("LIVE_POSTING") == "1"
 STORY_START_HOUR = int(os.environ.get("STORY_START_HOUR", "10"))
+IG_USER_ID = os.environ.get("IG_USER_ID", "17841466366017781")   # @4us.app
 STORY_END_HOUR = int(os.environ.get("STORY_END_HOUR", "20"))
 
 def api(method, path, **params):
@@ -46,15 +47,15 @@ def manifest(day):
     with urllib.request.urlopen(f"{SITE}/{day}/manifest.json?t={int(time.time())}", timeout=30) as r:
         return json.loads(r.read())
 
-def already_posted(marker):
+def already_posted(marker, me):
     """True if a recent post/story of ours already carries this marker in its caption (carousels only)."""
-    media = api("GET", "me/media", fields="caption,timestamp", limit="15").get("data", [])
+    media = api("GET", f"{me}/media", fields="caption,timestamp", limit="15").get("data", [])
     return any(marker in (m.get("caption") or "") for m in media)
 
 def post_carousels(day, man, me):
     for post in man.get("posts", []):
         marker = f"✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
-        if already_posted(marker):
+        if already_posted(marker, me):
             print("already posted:", marker)
             continue
         children = []
@@ -111,6 +112,14 @@ def main():
         raise SystemExit("No Instagram key saved yet (IG_ACCESS_TOKEN).")
     kind = "Instagram-login" if TOKEN.startswith("IG") else "Facebook-login" if TOKEN.startswith("EAA") else "unknown"
     print(f"Key type: {kind}, {len(TOKEN)} characters")
+    if GRAPH.startswith("https://graph.facebook.com") and IG_USER_ID:
+        try:
+            info = api("GET", IG_USER_ID, fields="username")
+            me = {"user_id": IG_USER_ID, "username": info.get("username", "?")}
+            print("Instagram account:", "@" + me["username"])
+            return me if mode == "_me" else finish(mode, me)
+        except SystemExit as e:
+            print("direct account lookup failed:", str(e)[:200])
     if GRAPH.startswith("https://graph.facebook.com"):
         pages = api("GET", "me/accounts", fields="name,instagram_business_account{id,username}").get("data", [])
         ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
@@ -120,6 +129,9 @@ def main():
     else:
         me = api("GET", "me", fields="user_id,username")
     print("Instagram account:", "@" + me.get("username", "?"))
+    finish(mode, me)
+
+def finish(mode, me):
     if mode == "check":
         return
     now = dt.datetime.now(LA)
