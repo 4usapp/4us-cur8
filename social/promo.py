@@ -102,7 +102,11 @@ def orgs_html(logo, flyer):
   <div id='wait' class='pill' style='position:absolute;left:50%;top:1580px;transform:translateX(-50%);opacity:0;white-space:nowrap'>Your event is waiting for approval</div>
 </div>
 <div id='fees' style='position:absolute;left:0;right:0;top:560px;text-align:center;opacity:0'>
-  <div class='cond' id='num' style='font-size:420px;line-height:.9;color:#FFD477;text-shadow:0 0 50px rgba(255,212,119,.5)'>10%</div>
+  <div style='position:relative;height:380px'>
+    <div class='cond' id='ten' style='position:absolute;left:0;right:0;font-size:300px;line-height:1.2;color:#BDCEE1'>10%
+      <div id='strike' style='position:absolute;left:24%;top:52%;height:22px;width:52%;background:#FF5A6E;border-radius:11px;transform-origin:0 50%;transform:rotate(-8deg) scaleX(0)'></div></div>
+    <div class='cond' id='zero' style='position:absolute;left:0;right:0;font-size:420px;line-height:.9;color:#FFD477;text-shadow:0 0 50px rgba(255,212,119,.5);opacity:0'>0%</div>
+  </div>
   <div class='cond' style='font-size:96px;text-transform:uppercase;margin-top:10px'>Platform fees</div>
 </div>
 <div id='perks' style='position:absolute;left:120px;right:120px;top:520px;display:flex;flex-direction:column;gap:30px;text-align:center;opacity:0'>
@@ -119,8 +123,9 @@ window.draw=function(t){{
   const pp=k(t,4.15,4.6); set('pop',{{opacity:pp*(1-k(t,5.2,5.6)),transform:`translate(-50%,-50%) scale(${{.3+.9*back(pp)}})`}});
   set('wait',{{opacity:k(t,4.4,4.8)}});
   const f=k(t,6,6.4)*(1-k(t,8.6,9)); set('fees',{{opacity:f}});
-  const n=Math.round(10*(1-eio(k(t,6.4,7.8)))); $('num').textContent=n+'%';
-  const nb=k(t,7.8,8.1); $('num').style.transform=`scale(${{1+.12*Math.sin(nb*Math.PI)}})`;
+  const st=eo(k(t,6.25,6.5)); $('strike').style.transform=`rotate(-8deg) scaleX(${{st}})`;
+  const sw=k(t,6.7,6.95); set('ten',{{opacity:1-sw,transform:`scale(${{1-sw*.3}})`}});
+  const z=k(t,6.8,7.15); set('zero',{{opacity:z,transform:`scale(${{z?.5+.5*back(z):.5}})`}});
   set('perks',{{opacity:k(t,9,9.3)*(1-k(t,11.4,11.8))}});
   for(let i=0;i<4;i++){{const c=k(t,9.2+i*.3,9.6+i*.3); set('k'+i,{{opacity:c,transform:`translateX(${{(1-eo(c))*-140}}px)`}});}}
   const e=k(t,11.8,12.4); set('end',{{opacity:e}}); set('endLogo',{{transform:`scale(${{.6+.4*back(eo(e))}})`}});
