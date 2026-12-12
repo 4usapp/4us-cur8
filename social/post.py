@@ -13,7 +13,9 @@ import datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zonein
 LA = zoneinfo.ZoneInfo("America/Los_Angeles")
 GRAPH = "https://graph.instagram.com/v23.0"
 SITE = os.environ.get("SITE", "https://cur8.4us.co/social/preview")
-TOKEN = os.environ.get("IG_ACCESS_TOKEN", "")
+TOKEN = os.environ.get("IG_ACCESS_TOKEN", "").strip().strip('"').strip("'").strip()
+if TOKEN.startswith("EAA"):          # a Facebook-login key: use the Facebook Graph host + the linked IG account
+    GRAPH = "https://graph.facebook.com/v23.0"
 LIVE = os.environ.get("LIVE_POSTING") == "1"
 STORY_START_HOUR = int(os.environ.get("STORY_START_HOUR", "10"))
 STORY_END_HOUR = int(os.environ.get("STORY_END_HOUR", "20"))
@@ -107,7 +109,16 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     if not TOKEN:
         raise SystemExit("No Instagram key saved yet (IG_ACCESS_TOKEN).")
-    me = api("GET", "me", fields="user_id,username")
+    kind = "Instagram-login" if TOKEN.startswith("IG") else "Facebook-login" if TOKEN.startswith("EAA") else "unknown"
+    print(f"Key type: {kind}, {len(TOKEN)} characters")
+    if GRAPH.startswith("https://graph.facebook.com"):
+        pages = api("GET", "me/accounts", fields="name,instagram_business_account{id,username}").get("data", [])
+        ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+        if not ig:
+            raise SystemExit("This Facebook key has no Instagram business account linked.")
+        me = {"user_id": ig["id"], "username": ig.get("username", "?")}
+    else:
+        me = api("GET", "me", fields="user_id,username")
     print("Instagram account:", "@" + me.get("username", "?"))
     if mode == "check":
         return
