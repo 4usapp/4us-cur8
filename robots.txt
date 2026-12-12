@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /social/
 
 Sitemap: https://cur8.4us.co/sitemap.xml
-User-agent: *
-Disallow: /social/
