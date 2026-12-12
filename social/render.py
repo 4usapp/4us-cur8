@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""4Us posting robot: renders the daily Instagram carousel (1080x1350) + Stories (1080x1920)
+from the live Explore feed, in the "Blue/Yellow Glass" look of the 4Us app opening.
+
+Test mode: writes images, a preview page and manifest.json (caption, tags). Posting is a separate,
+approved step.
+
+Usage: python social/render.py [--date YYYY-MM-DD] [--out DIR]
+Env:   FEED_URL, HANDLES_CSV (published IG Handles tab), HANDLES_JSON (override for tests)
+"""
+import argparse, base64, csv, datetime as dt, html, io, json, os, pathlib, re, urllib.request, zoneinfo
+
+LA = zoneinfo.ZoneInfo("America/Los_Angeles")
+HERE = pathlib.Path(__file__).resolve().parent
+ASSETS = HERE / "assets"
+FEED = os.environ.get("FEED_URL", "https://explore.4us.co/api/public/events")
+HANDLES_CSV = os.environ.get("HANDLES_CSV", "")
+MAX_CAROUSEL_EVENTS = 8   # Instagram allows 10: opener + 8 events + end card
+BLOCK = re.compile(r"\b(topless|strip ?club|stripper|gentlem[ae]n'?s club|xxx|nude|nudity|adult entertainment|exotic danc|twerk contest|cabaret club|dames ?n'? ?games|onlyfans)\b", re.I)
+
+def get(url, timeout=30):
+    req = urllib.request.Request(url, headers={"User-Agent": "4Us-social/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+def uri(path_or_bytes, mime):
+    b = path_or_bytes if isinstance(path_or_bytes, bytes) else pathlib.Path(path_or_bytes).read_bytes()
+    return f"data:{mime};base64,{base64.b64encode(b).decode()}"
+
+def load_handles():
+    if os.environ.get("HANDLES_JSON"):
+        return json.loads(os.environ["HANDLES_JSON"])
+    out = {}
+    if not HANDLES_CSV:
+        return out
+    try:
+        for r in list(csv.reader(io.StringIO(get(HANDLES_CSV).decode("utf-8"))))[1:]:
+            if len(r) >= 5 and r[0].startswith("explore:") and re.match(r"^@[A-Za-z0-9._]{2,30}$", r[4].strip()):
+                out[r[0][8:]] = r[4].strip().lower()
+    except Exception as e:
+        print("handles: skipped", e)
+    return out
+
+def way_in(e):
+    """One rule: Get tickets (paid), RSVP (free with a link), Pull up (walk-in, no link)."""
+    kind = (e.get("kind") or e.get("admission") or "").lower()
+    url = e.get("ticketUrl") or ""
+    if kind in ("ticketed", "paid"):
+        return "Get tickets"
+    if kind in ("rsvp", "free"):
+        return "RSVP" if url else "Pull up"
+    if kind in ("free_entry", "walk_in", "pull_up") or not url:
+        return "Pull up"
+    if re.search(r"partiful\.com|lu\.ma|luma\.com|rsvp", url, re.I):
+        return "RSVP"
+    return "Get tickets"
+
+def clean(t):
+    t = re.sub(r"[\U0001F000-\U0001FFFF☀-➿️]", "", t or "")
+    return re.sub(r"\s+", " ", t).strip()
+
+def hm(d):
+    return d.strftime("%-I:%M %p").replace(":00 ", " ")
+
+# Brand pieces: exact logo file; diamond + cursive 4 drawn from the brand's own pen paths.
+FOUR = ('<svg class="four" viewBox="0 0 66 64"><g fill="none" stroke="#FFD477" stroke-linecap="round" stroke-linejoin="round">'
+        '<path stroke-width="2.6" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/>'
+        '<path stroke-width="4.2" d="M49 15 C44 24 29 39 23 57"/></g></svg>')
+DIA = ('<svg class="dia" viewBox="54 32 18 18"><defs><linearGradient id="dg" x2="1" y2="1"><stop stop-color="#fff5b5"/>'
+       '<stop offset=".3" stop-color="#FFD477"/><stop offset=".62" stop-color="#e8a93a"/><stop offset="1" stop-color="#ffe7a8"/></linearGradient></defs>'
+       '<path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="url(#dg)"/></svg>')
+APPLE = '<svg viewBox="0 0 24 24" class="bi"><path fill="#F5F8FF" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4.1 2.4-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4.1zM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>'
+PLAY = '<svg viewBox="0 0 24 24" class="bi"><path fill="#89BDE2" d="M4 2.5 14.5 12 4 21.5c-.4-.2-.6-.6-.6-1.1V3.6c0-.5.2-.9.6-1.1z"/><path fill="#FFD477" d="M17.6 9.2 14.5 12l3.1 2.8 3.4-1.9c.9-.5.9-1.4 0-1.9z"/><path fill="#267BE4" d="M14.5 12 4 21.5c.4.2.9.2 1.4-.1l12.2-6.6z"/><path fill="#D7EEFF" d="M14.5 12 17.6 9.2 5.4 2.6C4.9 2.3 4.4 2.3 4 2.5z"/></svg>'
+
+def season_note(day):
+    m, d = day.month, day.day
+    if (m == 12 and d >= 26) or (m == 1 and d == 1): return "Kwanzaa"
+    if m == 12 and d == 31: return "New Year's Eve"
+    if m == 12: return "Holiday season"
+    if m == 2: return "Black History Month"
+    if m == 6 and d == 19: return "Juneteenth"
+    if m in (6, 7, 8): return "Summer in LA"
+    return ""
+
+_FONTS = None
+def fonts():
+    global _FONTS
+    if _FONTS is None:
+        _FONTS = {n: uri(ASSETS / n, "font/ttf") for n in ("Archivo-600.ttf", "Archivo-800.ttf", "ArchivoCond-800.ttf")}
+        _FONTS["gel"] = uri(ASSETS / "gelasio.woff2", "font/woff2")
+    return _FONTS
+
+def css(w, h, day):
+    k = day.toordinal() % 4   # the light shifts a little each day; the logo never changes
+    gold_pos = ["0% 0%", "100% 0%", "0% 18%", "85% 6%"][k]
+    ice_pos = ["100% 100%", "0% 100%", "100% 82%", "15% 96%"][k]
+    f = fonts()
+    return f"""
+@font-face{{font-family:A;src:url({f['Archivo-600.ttf']});font-weight:600}}
+@font-face{{font-family:A;src:url({f['Archivo-800.ttf']});font-weight:800}}
+@font-face{{font-family:AC;src:url({f['ArchivoCond-800.ttf']});font-weight:800}}
+@font-face{{font-family:G;src:url({f['gel']})}}
+:root{{--navy:#080F1D;--panel:#101C2D;--surface:#17283D;--raised:#243D59;--ice:#D7EEFF;--rim:#89BDE2;--blue:#267BE4;--white:#F5F8FF;--muted:#BDCEE1;--gold:#FFD477}}
+*{{box-sizing:border-box;margin:0;padding:0}}
+html,body{{width:{w}px;height:{h}px;overflow:hidden}}
+body{{font-family:A,sans-serif;font-weight:600;color:var(--white);position:relative;
+  background:radial-gradient(760px 520px at {gold_pos}, rgba(255,212,119,.20), transparent 70%),
+             radial-gradient(900px 700px at {ice_pos}, rgba(38,123,228,.34), transparent 70%),
+             radial-gradient(700px 500px at 50% 45%, rgba(215,238,255,.07), transparent 70%),
+             linear-gradient(160deg,#080F1D 0%,#0B1D44 100%)}}
+.glass{{background:linear-gradient(135deg,rgba(38,123,228,.30),rgba(16,28,45,.85) 55%,rgba(237,183,71,.18));
+  border:1px solid rgba(137,189,226,.7);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 24px rgba(38,123,228,.25)}}
+.cta{{display:inline-block;white-space:nowrap;background:linear-gradient(180deg,#FFE7A8,#FFD477 55%,#E8A93A);color:#211706;border-radius:26px;
+  font-family:A;font-weight:800;padding:18px 34px;font-size:32px;box-shadow:0 0 22px rgba(255,212,119,.35)}}
+.pill{{display:inline-block;font-family:A;font-weight:800;text-transform:uppercase;letter-spacing:.22em;font-size:22px;
+  padding:12px 22px;border-radius:999px;background:rgba(8,15,29,.75);border:1px solid rgba(215,238,255,.45);color:var(--ice)}}
+.brandword{{font-family:G,Georgia,serif;text-shadow:0 0 22px rgba(215,238,255,.45);color:var(--ice)}}
+.cond{{font-family:AC,A,sans-serif;font-weight:800}}
+.dia{{width:.9em;height:.9em;filter:drop-shadow(0 0 10px rgba(255,212,119,.95));vertical-align:-.06em;margin-left:.04em}}
+.four{{width:.95em;height:.92em;vertical-align:-.1em}}
+.logo{{filter:drop-shadow(0 0 26px rgba(38,123,228,.45))}}
+.handle{{color:var(--gold);font-weight:800}}
+.muted{{color:var(--muted)}}
+.bi{{width:46px;height:46px}}
+.badge{{display:flex;align-items:center;gap:16px;padding:18px 30px;font-size:30px;font-weight:800;text-align:left}}
+.badge small{{display:block;font-size:17px;font-weight:600;color:var(--muted);letter-spacing:.04em}}
+"""
+
+def doc(w, h, day, body):
+    return f"<!doctype html><html><head><meta charset='utf-8'><style>{css(w,h,day)}</style></head><body>{body}</body></html>"
+
+def flyer(art, top, bottom, side=56):
+    """The organizer's flyer is the hero: as large as possible, never cropped (contain)."""
+    return (f"<div class='glass' style='position:absolute;left:{side}px;right:{side}px;top:{top}px;bottom:{bottom}px;overflow:hidden;padding:14px'>"
+            f"<div style=\"position:absolute;inset:-40px;background:url('{art}') center/cover;filter:blur(36px) brightness(.38) saturate(1.1)\"></div>"
+            f"<img src='{art}' style='position:relative;display:block;width:100%;height:100%;object-fit:contain;border-radius:16px'></div>")
+
+def render(day, out, events, handles):
+    from playwright.sync_api import sync_playwright
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.jpg"):
+        old.unlink()
+    logo = uri(ASSETS / "glass-mark.png", "image/png")
+    date_short = f"{day.strftime('%a').upper()} {day.strftime('%b').upper()} {day.day}"
+    note = season_note(day)
+    items = []
+    for e in events:
+        if BLOCK.search(" ".join(str(e.get(k) or "") for k in ("title", "venue", "description"))):
+            continue
+        art = e.get("_art")
+        if not art and e.get("artwork"):
+            try:
+                art = uri(get("https://explore.4us.co" + e["artwork"]["url"]), "image/jpeg")
+            except Exception as err:
+                print("no flyer:", e.get("title"), err)
+        if not art:
+            continue
+        items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]),
+                      "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
+                      "handle": handles.get(e.get("id", ""), ""), "art": art})
+    man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
+    with sync_playwright() as p:
+        br = p.chromium.launch()
+        def shot(w, h, body, name):
+            pg = br.new_page(viewport={"width": w, "height": h})
+            pg.set_content(doc(w, h, day, body), wait_until="load")
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=str(out / name), type="jpeg", quality=92)
+            pg.close()
+            return name
+        W, H = 1080, 1350
+        n = len(items)
+        night = sum(1 for e in events if e['_start'].hour >= 17) >= max(1, len(events) / 2)
+        opener = f"""
+<div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center'>
+  <img class='logo' src='{logo}' style='width:330px;margin-bottom:64px'>
+  <div class='pill'>Today in LA{' · ' + html.escape(note) if note else ''}</div>
+  <div class='cond' style='font-size:176px;line-height:.92;margin-top:40px;text-transform:uppercase'>{'Tonight' if night else 'Today'}</div>
+  <div class='cond' style='font-size:120px;line-height:1;color:var(--ice)'>{date_short}</div>
+  <div class='brandword' style='font-size:54px;margin-top:56px'>Yours · Ours · <span style='white-space:nowrap'>{FOUR}Us</span>{DIA}</div>
+  <div class='muted' style='font-size:30px;margin-top:22px'>{n} event{'s' if n != 1 else ''} today, swipe through</div>
+</div>"""
+        man["carousel"].append(shot(W, H, opener, "carousel-00-opener.jpg"))
+        for i, it in enumerate(items[:MAX_CAROUSEL_EVENTS], 1):
+            tag = f"<span class='handle'>{html.escape(it['handle'])}</span>" if it["handle"] else ""
+            body = f"""
+<div style='position:absolute;top:44px;left:56px;right:56px;display:flex;justify-content:space-between;align-items:center'>
+  <div class='pill'>Today · {date_short}</div><img class='logo' src='{logo}' style='height:74px'>
+</div>
+{flyer(it['art'], 140, 300)}
+<div class='glass' style='position:absolute;left:56px;right:56px;bottom:46px;height:230px;padding:30px 34px;display:flex;align-items:center;gap:26px'>
+  <div style='flex:1;min-width:0'>
+    <div class='cond' style='font-size:54px;line-height:1.02;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>{html.escape(it['title'])}</div>
+    <div style='font-size:28px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'><span class='muted'>{it['time']} · {html.escape(it['venue'])}</span></div>
+    <div style='font-size:28px;margin-top:6px'>{tag}</div>
+  </div>
+  <span class='cta'>{it['way']}</span>
+</div>"""
+            man["carousel"].append(shot(W, H, body, f"carousel-{i:02d}.jpg"))
+        end = f"""
+<div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px'>
+  <img class='logo' src='{logo}' style='width:360px'>
+  <div class='brandword' style='font-size:84px;line-height:1.05;margin-top:60px'>Discover more on the app{DIA}</div>
+  <div style='display:flex;gap:26px;margin-top:70px'>
+    <div class='glass badge'>{APPLE}<div><small>Download on the</small>App Store</div></div>
+    <div class='glass badge'>{PLAY}<div><small>Get it on</small>Google Play</div></div>
+  </div>
+</div>"""
+        man["carousel"].append(shot(W, H, end, "carousel-99-end.jpg"))
+        SW, SH = 1080, 1920
+        for i, it in enumerate(items, 1):
+            tag = f"<div class='handle' style='font-size:40px;margin-top:12px'>{html.escape(it['handle'])}</div>" if it["handle"] else ""
+            body = f"""
+<div style='position:absolute;top:84px;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center'>
+  <div class='pill' style='font-size:24px'>Today · {date_short}</div><img class='logo' src='{logo}' style='height:84px'>
+</div>
+{flyer(it['art'], 210, 520, 64)}
+<div class='glass' style='position:absolute;left:64px;right:64px;bottom:150px;height:330px;padding:36px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center'>
+  <div class='cond' style='font-size:62px;line-height:1.02;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>{html.escape(it['title'])}</div>
+  <div class='muted' style='font-size:34px;margin-top:12px'>{it['time']} · {html.escape(it['venue'])}</div>
+  {tag}
+  <div style='margin-top:22px'><span class='cta'>{it['way']}</span></div>
+</div>"""
+            man["stories"].append(shot(SW, SH, body, f"story-{i:02d}.jpg"))
+        if items:
+            end_s = f"""
+<div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px'>
+  <img class='logo' src='{logo}' style='width:420px'>
+  <div class='brandword' style='font-size:96px;line-height:1.05;margin-top:70px'>Discover more on the app{DIA}</div>
+  <div style='display:flex;flex-direction:column;gap:24px;margin-top:80px'>
+    <div class='glass badge' style='font-size:36px'>{APPLE}<div><small>Download on the</small>App Store</div></div>
+    <div class='glass badge' style='font-size:36px'>{PLAY}<div><small>Get it on</small>Google Play</div></div>
+  </div>
+</div>"""
+            man["stories"].append(shot(SW, SH, end_s, "story-99-end.jpg"))
+        br.close()
+    lines = [f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}", ""]
+    for i, it in enumerate(items[:MAX_CAROUSEL_EVENTS], 1):
+        lines.append(f"{i}. {it['title']} · {it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
+        man["events"].append({k: it[k] for k in ("id", "title", "time", "venue", "way", "handle")})
+    lines += ["", "Every event is on the 4Us app. Link in bio.", "", "#LosAngeles #LAevents #BlackLA #4Us"]
+    man["caption"] = "\n".join(lines)
+    man["story_tags"] = [it["handle"] for it in items]
+    (out / "manifest.json").write_text(json.dumps(man, indent=1))
+    row = lambda xs: "".join(f"<img src='{x}' loading='lazy'>" for x in xs)
+    (out / "index.html").write_text(f"""<!doctype html><meta charset='utf-8'><meta name='robots' content='noindex'>
+<meta name='viewport' content='width=device-width,initial-scale=1'><title>4Us posts · {day}</title>
+<style>body{{background:#080F1D;color:#F5F8FF;font:16px system-ui;margin:0;padding:20px}}h2{{margin:28px 0 10px}}
+.row{{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}}.row img{{height:440px;border-radius:12px}}
+pre{{white-space:pre-wrap;background:#101C2D;padding:16px;border-radius:12px}}</style>
+<h1>4Us posts preview · {day.strftime('%A %b')} {day.day}</h1><p>Test mode: nothing has been posted.</p>
+<h2>Carousel ({len(man['carousel'])} slides)</h2><div class='row'>{row(man['carousel'])}</div>
+<h2>Caption</h2><pre>{html.escape(man['caption'])}</pre>
+<h2>Stories ({len(man['stories'])})</h2><div class='row'>{row(man['stories'])}</div>
+<p>Organizers tagged: {html.escape(', '.join(h for h in man['story_tags'] if h) or 'none found yet')}</p>""")
+    print(json.dumps({"date": day.isoformat(), "events": len(items), "carousel": len(man["carousel"]), "stories": len(man["stories"])}))
+    return man
+
+def events_for(day):
+    feed = json.loads(get(FEED))
+    evs = []
+    for e in feed.get("events", []):
+        try:
+            s = dt.datetime.fromisoformat(e["startAt"].replace("Z", "+00:00")).astimezone(LA)
+        except Exception:
+            continue
+        if s.date() == day:
+            e["_start"] = s
+            evs.append(e)
+    return sorted(evs, key=lambda e: e["_start"])
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=dt.datetime.now(LA).date().isoformat())
+    ap.add_argument("--out", default=str(HERE / "preview"))
+    a = ap.parse_args()
+    d = dt.date.fromisoformat(a.date)
+    render(d, pathlib.Path(a.out) / d.isoformat(), events_for(d), load_handles())
