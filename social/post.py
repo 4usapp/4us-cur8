@@ -52,15 +52,17 @@ def already_posted(marker, me):
     media = api("GET", f"{me}/media", fields="caption,timestamp", limit="15").get("data", [])
     return any(marker in (m.get("caption") or "") for m in media)
 
-def post_carousels(day, man, me):
+def post_carousels(day, man, me, folder=None):
+    folder = folder or str(day)
+    posted = 0
     for post in man.get("posts", []):
-        marker = f"✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
+        marker = post["caption"].split("\n")[0]       # e.g. "Today in LA ✦ Saturday, December 12 · Part 1 of 2"
         if already_posted(marker, me):
             print("already posted:", marker)
             continue
         children = []
         for name in post["slides"]:
-            url = f"{SITE}/{day}/{name}"
+            url = f"{SITE}/{folder}/{name}"
             if name.endswith(".mp4"):
                 c = api("POST", f"{me}/media", media_type="VIDEO", video_url=url, is_carousel_item="true")
             else:
@@ -72,7 +74,9 @@ def post_carousels(day, man, me):
         wait_ready(car["id"])
         pub = api("POST", f"{me}/media_publish", creation_id=car["id"])
         print("posted carousel part", post["part"], "of", post["of"], pub.get("id"))
+        posted += 1
         time.sleep(90)
+    return posted
 
 def post_story(day, man, me, hour):
     stories = man.get("stories", [])
@@ -86,10 +90,10 @@ def post_story(day, man, me, hour):
     for idx in picks:
         post_one_story(day, man, me, idx)
 
-def post_one_story(day, man, me, idx):
+def post_one_story(day, man, me, idx, folder=None):
     stories = man.get("stories", [])
     name = stories[idx]
-    url = f"{SITE}/{day}/{name}"
+    url = f"{SITE}/{folder or day}/{name}"
     params = {"media_type": "STORIES", ("video_url" if name.endswith(".mp4") else "image_url"): url}
     tags = man.get("story_tags", [])
     if idx < len(tags) and tags[idx]:
@@ -145,6 +149,8 @@ def finish(mode, me):
         return
     now = dt.datetime.now(LA)
     day = now.date()
+    if mode in ("weekend", "ahead"):
+        return post_extra(mode, day, me)
     man = manifest(day.isoformat())
     if not LIVE:
         print("LIVE_POSTING is off: would post", mode, "for", day)
@@ -153,6 +159,17 @@ def finish(mode, me):
         post_carousels(day, man, me["user_id"])
     elif mode == "story":
         post_story(day, man, me["user_id"], now.hour)
+
+def post_extra(kind, day, me):
+    """Weekend roll call (Thursdays) and Coming up (Mondays): carousel(s), then the animated cover as one Story."""
+    folder = f"{day}-{kind}"
+    man = manifest(folder)
+    if not man.get("posts"):
+        print("no events for", kind); return
+    if not LIVE:
+        print("LIVE_POSTING is off: would post", kind, "for", day); return
+    if post_carousels(day, man, me["user_id"], folder) and man.get("stories"):
+        post_one_story(day, man, me["user_id"], 0, folder)
 
 if __name__ == "__main__":
     main()

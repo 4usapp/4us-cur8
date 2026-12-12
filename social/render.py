@@ -19,6 +19,27 @@ MAX_CAROUSEL_EVENTS = 8   # Instagram allows 10 items: cover + 8 events + end ca
 VIDEO = os.environ.get("NO_VIDEO") != "1"
 FPS, DURATION = 30, 9   # one full orbit, loops cleanly
 
+KIND = os.environ.get("KIND", "today")   # today | weekend | ahead
+
+def fmt_short(d):
+    return f"{d.strftime('%a').upper()} {d.strftime('%b').upper()} {d.day}"
+
+def fmt_range(a, b, upper=True):
+    if a.month == b.month:
+        t = f"{a.strftime('%b')} {a.day}–{b.day}"
+    else:
+        t = f"{a.strftime('%b')} {a.day} – {b.strftime('%b')} {b.day}"
+    return t.upper() if upper else t
+
+def window(day, kind):
+    """Which dates each post type covers."""
+    if kind == "weekend":   # posted Thursday: Fri–Sun
+        fri = day + dt.timedelta(days=(4 - day.weekday()) % 7)
+        return fri, fri + dt.timedelta(days=2)
+    if kind == "ahead":     # posted Monday: the two weeks after this one, so people can plan
+        return day + dt.timedelta(days=7), day + dt.timedelta(days=20)
+    return day, day
+
 def split_sizes(n):
     """Fewest posts that fit: non-last posts hold 9 events, the last holds 8 (it also carries the end card). Balanced."""
     if n <= 8:
@@ -97,13 +118,13 @@ def load_beats(tmp):
     if not BEATS_URL:
         return []
     try:
-        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1")).get("files", [])
+        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1" + ("&set=weekend" if KIND == "weekend" else ""))).get("files", [])
     except Exception as e:
         print("beats: list failed", e); return []
     out = []
     for f in files[:40]:
         try:
-            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]), timeout=90))
+            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]) + ("&set=weekend" if KIND == "weekend" else ""), timeout=90))
             if r.get("ok"):
                 pth = pathlib.Path(tmp) / (re.sub(r"[^A-Za-z0-9._-]", "_", f["name"]) or f["id"])
                 pth.write_bytes(base64.b64decode(r["b64"]))
@@ -218,8 +239,18 @@ def render(day, out, events, handles):
     for old in list(out.glob("*.jpg")) + list(out.glob("*.mp4")):
         old.unlink()
     logo = uri(ASSETS / "glass-mark.png", "image/png")
-    date_short = f"{day.strftime('%a').upper()} {day.strftime('%b').upper()} {day.day}"
+    date_short = fmt_short(day)
     note = season_note(day)
+    w0, w1 = window(day, KIND)
+    if KIND == "weekend":
+        top_pill, big, sub = "Weekend roll call · LA", "This weekend", fmt_range(w0, w1)
+        head0 = f"Weekend roll call ✦ {fmt_range(w0, w1, False)}"
+    elif KIND == "ahead":
+        top_pill, big, sub = "Coming up in LA · Plan ahead", "Coming up", fmt_range(w0, w1)
+        head0 = f"Coming up in LA ✦ {fmt_range(w0, w1, False)}"
+    else:
+        top_pill, big, sub = "Today in LA" + (" · " + note if note else ""), None, date_short
+        head0 = f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}"
     items = []
     for e in events:
         if BLOCK.search(" ".join(str(e.get(k) or "") for k in ("title", "venue", "description"))):
@@ -232,7 +263,7 @@ def render(day, out, events, handles):
                 print("no flyer:", e.get("title"), err)
         if not art:
             continue
-        items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]),
+        items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]), "day": fmt_short(e["_start"].date()),
                       "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
                       "handle": handles.get(e.get("id", ""), ""), "art": art})
     man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
@@ -256,9 +287,9 @@ def render(day, out, events, handles):
 <div id='orbit' style='position:absolute;inset:0'>{cards}</div>
 <img id='mark' class='logo' src='{logo}' style='position:absolute;left:400px;top:330px;width:280px;z-index:90'>
 <div style='position:absolute;left:0;right:0;top:790px;text-align:center;z-index:95'>
-  <div class='pill'>Today in LA{' · ' + html.escape(note) if note else ''}</div>
-  <div class='cond' style='font-size:150px;line-height:.92;margin-top:28px;text-transform:uppercase'>{'Tonight' if night else 'Today'}</div>
-  <div class='cond' style='font-size:104px;line-height:1;color:var(--ice)'>{date_short}</div>
+  <div class='pill'>{html.escape(top_pill)}</div>
+  <div class='cond' style='font-size:{150 if big is None else 132}px;line-height:.92;margin-top:28px;text-transform:uppercase'>{big or ('Tonight' if night else 'Today')}</div>
+  <div class='cond' style='font-size:104px;line-height:1;color:var(--ice)'>{sub}</div>
   {part_pill}
   <div class='brandword' style='font-size:46px;margin-top:30px'>Yours · Ours · <span style='white-space:nowrap'>{FOUR}Us</span><span id='dia'>{DIA}</span></div>
 </div>
@@ -342,7 +373,7 @@ window.draw(0);
               tag = f"<span class='handle'>{html.escape(it['handle'])}</span>" if it["handle"] else ""
               body = f"""
   <div style='position:absolute;top:44px;left:56px;right:56px;display:flex;justify-content:space-between;align-items:center'>
-    <div class='pill'>Today · {date_short}</div><img class='logo' src='{logo}' style='height:74px'>
+    <div class='pill'>{'Today · ' + date_short if KIND == 'today' else it['day']}</div><img class='logo' src='{logo}' style='height:74px'>
   </div>
   {flyer(it['art'], 140, 300)}
   <div class='glass' style='position:absolute;left:56px;right:56px;bottom:46px;height:230px;padding:30px 34px;display:flex;align-items:center;gap:26px'>
@@ -360,7 +391,7 @@ window.draw(0);
         SW, SH = 1080, 1920
         if VIDEO and (out / "post1-00-opener.mp4").exists():
             man["stories"].append("post1-00-opener.mp4")     # animated orbit opens the day's Stories
-        for i, it in enumerate(items, 1):
+        for i, it in enumerate(items if KIND == "today" else [], 1):
             tag = f"<div class='handle' style='font-size:40px;margin-top:12px'>{html.escape(it['handle'])}</div>" if it["handle"] else ""
             body = f"""
 <div style='position:absolute;top:84px;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center'>
@@ -374,7 +405,7 @@ window.draw(0);
   <div style='margin-top:22px'><span class='cta'>{it['way']}</span></div>
 </div>"""
             man["stories"].append(shot(SW, SH, body, f"story-{i:02d}.jpg"))
-        if items:
+        if items and KIND == "today":
             end_s = f"""
 <div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px'>
   <img class='logo' src='{logo}' style='width:420px'>
@@ -400,17 +431,18 @@ window.draw(0);
             print("stories with music:", len(vids))
     byid = {it["id"]: it for it in items}
     for post in man["posts"]:
-        head = f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
+        head = head0 + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
         lines = [head, ""]
         for i, eid in enumerate(post["events"], 1):
             it = byid[eid]
-            lines.append(f"{i}. {it['title']} · {it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
+            lines.append(f"{i}. {it['title']} · " + ("" if KIND == "today" else it['day'].title() + ", ") + f"{it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
         lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
-                  "", "#LosAngeles #LAevents #BlackLA #4Us"]
+                  "", "#LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
         post["caption"] = "\n".join(lines)
-    man["events"] = [{k: it[k] for k in ("id", "title", "time", "venue", "way", "handle")} for it in items]
+    man["events"] = [{k: it[k] for k in ("id", "title", "day", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
-    man["story_tags"] = ([""] if man["stories"] and man["stories"][0].endswith("opener.mp4") else []) + [it["handle"] for it in items]
+    man["story_tags"] = ([""] if man["stories"] and man["stories"][0].endswith("opener.mp4") else []) + ([it["handle"] for it in items] if KIND == "today" else [])
+    man["kind"] = KIND
     (out / "manifest.json").write_text(json.dumps(man, indent=1))
     def media(x):
         return (f"<video src='{x}' autoplay muted loop playsinline></video>" if x.endswith(".mp4") else f"<img src='{x}' loading='lazy'>")
@@ -429,6 +461,7 @@ pre{{white-space:pre-wrap;background:#101C2D;padding:16px;border-radius:12px}}</
     return man
 
 def events_for(day):
+    a, b = window(day, KIND)
     feed = json.loads(get(FEED))
     evs = []
     for e in feed.get("events", []):
@@ -436,7 +469,7 @@ def events_for(day):
             s = dt.datetime.fromisoformat(e["startAt"].replace("Z", "+00:00")).astimezone(LA)
         except Exception:
             continue
-        if s.date() == day:
+        if a <= s.date() <= b:
             e["_start"] = s
             evs.append(e)
     return sorted(evs, key=lambda e: e["_start"])
@@ -447,4 +480,5 @@ if __name__ == "__main__":
     ap.add_argument("--out", default=str(HERE / "preview"))
     a = ap.parse_args()
     d = dt.date.fromisoformat(a.date)
-    render(d, pathlib.Path(a.out) / d.isoformat(), events_for(d), load_handles())
+    folder = d.isoformat() + ("" if KIND == "today" else "-" + KIND)
+    render(d, pathlib.Path(a.out) / folder, events_for(d), load_handles())

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build today's + tomorrow's posts (test mode, nothing is posted)
+      - name: Build today's + tomorrow's posts, the next weekend roll call and coming-up post (test mode, nothing is posted)
         continue-on-error: true
         env:
           BEATS_URL: https://script.google.com/macros/s/AKfycbycAmeoXoLQbf9zC4lv7hCwMNFWp4coS2ZkLdGxXdW1MgIKmqdFk7YbKsf6zFEKEazO/exec
@@ -36,6 +36,10 @@ jobs:
           TOMORROW=$(TZ=America/Los_Angeles date -d tomorrow +%F)
           python social/render.py --date "$TODAY"
           python social/render.py --date "$TOMORROW"
+          NEXT_THU=$(TZ=America/Los_Angeles date -d "$( [ $(TZ=America/Los_Angeles date +%u) = 4 ] && echo today || echo 'next thursday')" +%F)
+          NEXT_MON=$(TZ=America/Los_Angeles date -d "$( [ $(TZ=America/Los_Angeles date +%u) = 1 ] && echo today || echo 'next monday')" +%F)
+          KIND=weekend python social/render.py --date "$NEXT_THU"
+          KIND=ahead python social/render.py --date "$NEXT_MON"
           python - <<'PY'
           import pathlib, html
           d = pathlib.Path("social/preview")
