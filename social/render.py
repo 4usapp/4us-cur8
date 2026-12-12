@@ -137,6 +137,12 @@ def best_start(track, seconds=STORY_SECONDS):
 def story_video(img, track, dst):
     import subprocess
     st = best_start(track)
+    if str(img).endswith(".mp4"):   # the orbit opener: keep the picture, put the beat under it
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(img), "-ss", str(st), "-i", str(track),
+                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-shortest",
+                        "-af", "afade=t=in:d=0.4,afade=t=out:st=8.2:d=0.8", "-c:a", "aac", "-b:a", "128k",
+                        "-movflags", "+faststart", str(dst)], check=True)
+        return
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(img),
                     "-ss", str(st), "-t", str(STORY_SECONDS), "-i", str(track),
                     "-t", str(STORY_SECONDS), "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "20",
@@ -316,7 +322,7 @@ window.draw(0);
             start += size
             base = f"post{pi}-00-opener"
             opener_video(pi, parts, [it["art"] for it in chunk[:8]], base)
-            post = {"part": pi, "of": parts, "slides": [base + (".mp4" if VIDEO else ".jpg")], "cover": base + ".jpg", "events": []}
+            post = {"part": pi, "of": parts, "slides": [base + ".jpg"], "cover": base + ".jpg", "events": []}
             man["carousel"].append(base + ".jpg")
 
             for i, it in enumerate(chunk, 1):
@@ -339,6 +345,8 @@ window.draw(0);
                 name = shot(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(name)
             man["posts"].append(post)
         SW, SH = 1080, 1920
+        if VIDEO and (out / "post1-00-opener.mp4").exists():
+            man["stories"].append("post1-00-opener.mp4")     # animated orbit opens the day's Stories
         for i, it in enumerate(items, 1):
             tag = f"<div class='handle' style='font-size:40px;margin-top:12px'>{html.escape(it['handle'])}</div>" if it["handle"] else ""
             body = f"""
@@ -371,7 +379,7 @@ window.draw(0);
             vids = []
             for i, name in enumerate(man["stories"]):
                 track = beats[(day.toordinal() * 3 + i) % len(beats)]   # rotate through the folder, different mix each day
-                mp4 = name.replace(".jpg", ".mp4")
+                mp4 = name.replace(".jpg", ".mp4") if name.endswith(".jpg") else name.replace(".mp4", "-music.mp4")
                 story_video(out / name, track, out / mp4)
                 vids.append(mp4)
             man["story_music"] = [beats[(day.toordinal() * 3 + i) % len(beats)].name for i in range(len(vids))]
@@ -389,7 +397,7 @@ window.draw(0);
         post["caption"] = "\n".join(lines)
     man["events"] = [{k: it[k] for k in ("id", "title", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
-    man["story_tags"] = [it["handle"] for it in items]
+    man["story_tags"] = ([""] if man["stories"] and man["stories"][0].endswith("opener.mp4") else []) + [it["handle"] for it in items]
     (out / "manifest.json").write_text(json.dumps(man, indent=1))
     def media(x):
         return (f"<video src='{x}' autoplay muted loop playsinline></video>" if x.endswith(".mp4") else f"<img src='{x}' loading='lazy'>")
