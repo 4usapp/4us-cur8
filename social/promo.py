@@ -38,7 +38,7 @@ def badges():
 def users_html(logo, flyers):
     cards = "".join(
         f"<div class='fc glass' id='c{i}' style='position:absolute;left:190px;top:520px;width:700px;height:875px;padding:16px;opacity:0'>"
-        f"<div style='width:100%;height:100%;border-radius:18px;background:#0b1426 url({f}) center/cover no-repeat;filter:blur(7px) saturate(1.2)'></div><div style='position:absolute;inset:16px;border-radius:18px;background:linear-gradient(160deg,rgba(38,123,228,.35),rgba(8,15,29,.15) 50%,rgba(255,212,119,.25))'></div></div>"
+        f"<div style='width:100%;height:100%;border-radius:18px;background:#0b1426 url({f}) center/cover no-repeat'></div></div>"
         for i, f in enumerate(flyers))
     ways = ["Get tickets", "RSVP", "Pull up", "Get tickets"]
     chips = "".join(f"<div class='cta' id='w{i}' style='position:absolute;left:50%;top:1440px;transform:translateX(-50%);opacity:0'>{ways[i % 4]}</div>"
@@ -93,7 +93,7 @@ def orgs_html(logo, flyer):
 <div id='drop' style='position:absolute;left:0;right:0;top:0;bottom:0;opacity:0'>
   <div class='cond' style='position:absolute;left:0;right:0;top:300px;text-align:center;font-size:96px;line-height:1;text-transform:uppercase'>Drop your flyer.<br><span style='color:#D7EEFF'>That's it.</span></div>
   <div id='fl' class='glass' style='position:absolute;left:330px;top:620px;width:420px;height:525px;padding:12px'>
-    <div style='width:100%;height:100%;border-radius:16px;background:#0b1426 url({flyer}) center/cover no-repeat;filter:blur(6px) saturate(1.2)'></div></div>
+    <div style='width:100%;height:100%;border-radius:16px;background:#0b1426 url({flyer}) center/cover no-repeat'></div></div>
   <div id='box' style='position:absolute;left:240px;top:1180px;width:600px;height:330px'>
     <div style='position:absolute;inset:0;border-radius:30px;background:linear-gradient(160deg,rgba(38,123,228,.55),rgba(16,28,45,.95));border:2px solid rgba(137,189,226,.9);box-shadow:0 0 60px rgba(38,123,228,.5)'></div>
     <div id='lid' style='position:absolute;left:-20px;right:-20px;top:-26px;height:52px;border-radius:18px;background:linear-gradient(180deg,#FFE7A8,#E8A93A);transform-origin:0% 100%'></div>
@@ -131,6 +131,11 @@ draw(0);
 </script>"""
     return body, 15.0
 
+SAMPLES = R.ASSETS / "flyers"   # original flyers made by social/flyers.py (invented events, no real people)
+
+def samples(names):
+    return [R.uri(SAMPLES / f"{n}.png", "image/png") for n in names]
+
 def flyers(n):
     feed = json.loads(R.get(R.FEED))
     out = []
@@ -149,8 +154,10 @@ def flyers(n):
 def make(kind, out, still=False):
     from playwright.sync_api import sync_playwright
     logo = R.uri(R.ASSETS / "glass-mark.png", "image/png")
-    fl = flyers(4)
-    body, dur = users_html(logo, fl) if kind == "users" else orgs_html(logo, fl[0])
+    if kind == "users":
+        body, dur = users_html(logo, samples(["day-party", "brunch", "sound-bath", "comedy"]))
+    else:
+        body, dur = orgs_html(logo, samples(["art-walk"])[0])
     day = dt.date.today()
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
