@@ -28,6 +28,7 @@ jobs:
         env:
           HANDLES_CSV: https://docs.google.com/spreadsheets/d/e/2PACX-1vRAWf9F3G1dNN7bqXMWeoYY1vxXfYUeYyuTyKyd466TVZZiNfDEBAQUZYqeiewyYGNyn3FnyXFPrsjx/pub?gid=73106961&single=true&output=csv
         run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           pip install -q playwright
           python -m playwright install --with-deps chromium > /dev/null
           TODAY=$(TZ=America/Los_Angeles date +%F)

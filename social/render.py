@@ -15,7 +15,23 @@ HERE = pathlib.Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 FEED = os.environ.get("FEED_URL", "https://explore.4us.co/api/public/events")
 HANDLES_CSV = os.environ.get("HANDLES_CSV", "")
-MAX_CAROUSEL_EVENTS = 8   # Instagram allows 10: opener + 8 events + end card
+MAX_CAROUSEL_EVENTS = 8   # Instagram allows 10 items: cover + 8 events + end card (non-last posts: cover + 9 events)
+VIDEO = os.environ.get("NO_VIDEO") != "1"
+FPS, DURATION = 30, 9   # one full orbit, loops cleanly
+
+def split_sizes(n):
+    """Fewest posts that fit: non-last posts hold 9 events, the last holds 8 (it also carries the end card). Balanced."""
+    if n <= 8:
+        return [n]
+    k = 2
+    while 9 * (k - 1) + 8 < n:
+        k += 1
+    base, extra = divmod(n, k)
+    sizes = [base + (1 if i < extra else 0) for i in range(k)]
+    sizes.sort(reverse=True)
+    if sizes[-1] > 8:
+        sizes = [9] * (k - 1) + [n - 9 * (k - 1)]
+    return sizes
 BLOCK = re.compile(r"\b(topless|strip ?club|stripper|gentlem[ae]n'?s club|xxx|nude|nudity|adult entertainment|exotic danc|twerk contest|cabaret club|dames ?n'? ?games|onlyfans)\b", re.I)
 
 def get(url, timeout=30):
@@ -138,7 +154,7 @@ def flyer(art, top, bottom, side=56):
 def render(day, out, events, handles):
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("*.jpg"):
+    for old in list(out.glob("*.jpg")) + list(out.glob("*.mp4")):
         old.unlink()
     logo = uri(ASSETS / "glass-mark.png", "image/png")
     date_short = f"{day.strftime('%a').upper()} {day.strftime('%b').upper()} {day.day}"
@@ -171,32 +187,61 @@ def render(day, out, events, handles):
         W, H = 1080, 1350
         n = len(items)
         night = sum(1 for e in events if e['_start'].hour >= 17) >= max(1, len(events) / 2)
-        opener = f"""
-<div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center'>
-  <img class='logo' src='{logo}' style='width:330px;margin-bottom:64px'>
+        def opener_html(part, parts, thumbs):
+            cards = "".join(f"<div class='orb glass' style='background-image:url({t})'></div>" for t in thumbs)
+            part_pill = f"<div class='pill' style='margin-top:26px;color:#211706;background:linear-gradient(180deg,#FFE7A8,#FFD477 55%,#E8A93A);border:0'>Part {part} of {parts}</div>" if parts > 1 else ""
+            return f"""
+<style>.orb{{position:absolute;left:0;top:0;width:172px;height:215px;border-radius:20px;background-size:cover;background-position:center;will-change:transform}}</style>
+<div id='orbit' style='position:absolute;inset:0'>{cards}</div>
+<img id='mark' class='logo' src='{logo}' style='position:absolute;left:400px;top:330px;width:280px;z-index:90'>
+<div style='position:absolute;left:0;right:0;top:790px;text-align:center;z-index:95'>
   <div class='pill'>Today in LA{' · ' + html.escape(note) if note else ''}</div>
-  <div class='cond' style='font-size:176px;line-height:.92;margin-top:40px;text-transform:uppercase'>{'Tonight' if night else 'Today'}</div>
-  <div class='cond' style='font-size:120px;line-height:1;color:var(--ice)'>{date_short}</div>
-  <div class='brandword' style='font-size:54px;margin-top:56px'>Yours · Ours · <span style='white-space:nowrap'>{FOUR}Us</span>{DIA}</div>
-  <div class='muted' style='font-size:30px;margin-top:22px'>{n} event{'s' if n != 1 else ''} today, swipe through</div>
-</div>"""
-        man["carousel"].append(shot(W, H, opener, "carousel-00-opener.jpg"))
-        for i, it in enumerate(items[:MAX_CAROUSEL_EVENTS], 1):
-            tag = f"<span class='handle'>{html.escape(it['handle'])}</span>" if it["handle"] else ""
-            body = f"""
-<div style='position:absolute;top:44px;left:56px;right:56px;display:flex;justify-content:space-between;align-items:center'>
-  <div class='pill'>Today · {date_short}</div><img class='logo' src='{logo}' style='height:74px'>
+  <div class='cond' style='font-size:150px;line-height:.92;margin-top:28px;text-transform:uppercase'>{'Tonight' if night else 'Today'}</div>
+  <div class='cond' style='font-size:104px;line-height:1;color:var(--ice)'>{date_short}</div>
+  {part_pill}
+  <div class='brandword' style='font-size:46px;margin-top:30px'>Yours · Ours · <span style='white-space:nowrap'>{FOUR}Us</span><span id='dia'>{DIA}</span></div>
 </div>
-{flyer(it['art'], 140, 300)}
-<div class='glass' style='position:absolute;left:56px;right:56px;bottom:46px;height:230px;padding:30px 34px;display:flex;align-items:center;gap:26px'>
-  <div style='flex:1;min-width:0'>
-    <div class='cond' style='font-size:54px;line-height:1.02;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>{html.escape(it['title'])}</div>
-    <div style='font-size:28px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'><span class='muted'>{it['time']} · {html.escape(it['venue'])}</span></div>
-    <div style='font-size:28px;margin-top:6px'>{tag}</div>
-  </div>
-  <span class='cta'>{it['way']}</span>
-</div>"""
-            man["carousel"].append(shot(W, H, body, f"carousel-{i:02d}.jpg"))
+<script>
+const cards=[...document.querySelectorAll('.orb')];const N=cards.length;
+const CX=540,CY=440,RX=440,RY=135,PERIOD=9;
+window.draw=function(t){{
+  cards.forEach((c,i)=>{{
+    const a=((i+.5)/N)*Math.PI*2 + (t/PERIOD)*Math.PI*2 - Math.PI/2;
+    const depth=(Math.sin(a)+1)/2;            // 0 = back, 1 = front
+    const x=CX+Math.cos(a)*RX, y=CY+Math.sin(a)*RY;
+    const sc=.55+.45*depth;
+    c.style.transform=`translate(${{x-86}}px,${{y-107}}px) scale(${{sc}}) rotate(${{Math.cos(a)*-8}}deg)`;
+    c.style.opacity=(.45+.55*depth).toFixed(3);
+    c.style.zIndex= depth>.5 ? 80 : 10;
+    c.style.filter= depth<.5 ? `blur(${{((.5-depth)*4).toFixed(2)}}px)` : 'none';
+  }});
+  const pulse=1+.22*Math.max(0,Math.sin(t*Math.PI*2/3))**8;   // the diamond hit
+  const d=document.getElementById('dia'); if(d) d.style.display='inline-block', d.style.transform=`scale(${{pulse}})`;
+  const m=document.getElementById('mark'); m.style.transform=`translateY(${{Math.sin(t*Math.PI*2/PERIOD)*6}}px)`;
+}};
+window.draw(0);
+</script>"""
+
+        def opener_video(part, parts, thumbs, base):
+            body = opener_html(part, parts, thumbs)
+            pg = br.new_page(viewport={"width": W, "height": H})
+            pg.set_content(doc(W, H, day, body), wait_until="load")
+            pg.wait_for_timeout(400)
+            pg.evaluate("draw(0)")
+            pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)   # clean still: grid cover + preview
+            if VIDEO:
+                import subprocess, tempfile
+                with tempfile.TemporaryDirectory() as td:
+                    frames = int(FPS * DURATION)
+                    for k in range(frames):
+                        pg.evaluate(f"draw({k / FPS})")
+                        pg.screenshot(path=f"{td}/f{k:04d}.jpg", type="jpeg", quality=88)
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{td}/f%04d.jpg",
+                                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest",
+                                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out / f"{base}.mp4")], check=True)
+            pg.close()
+
         end = f"""
 <div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px'>
   <img class='logo' src='{logo}' style='width:360px'>
@@ -206,7 +251,38 @@ def render(day, out, events, handles):
     <div class='glass badge'>{PLAY}<div><small>Get it on</small>Google Play</div></div>
   </div>
 </div>"""
-        man["carousel"].append(shot(W, H, end, "carousel-99-end.jpg"))
+        # Split big days into several carousel posts: every post keeps the cover; the end card is only on the last one.
+        sizes = split_sizes(len(items))
+        parts = len(sizes)
+        man["posts"] = []
+        start = 0
+        for pi, size in enumerate(sizes, 1):
+            chunk = items[start:start + size]
+            start += size
+            base = f"post{pi}-00-opener"
+            opener_video(pi, parts, [it["art"] for it in chunk[:8]], base)
+            post = {"part": pi, "of": parts, "slides": [base + (".mp4" if VIDEO else ".jpg")], "cover": base + ".jpg", "events": []}
+            man["carousel"].append(base + ".jpg")
+
+            for i, it in enumerate(chunk, 1):
+              tag = f"<span class='handle'>{html.escape(it['handle'])}</span>" if it["handle"] else ""
+              body = f"""
+  <div style='position:absolute;top:44px;left:56px;right:56px;display:flex;justify-content:space-between;align-items:center'>
+    <div class='pill'>Today · {date_short}</div><img class='logo' src='{logo}' style='height:74px'>
+  </div>
+  {flyer(it['art'], 140, 300)}
+  <div class='glass' style='position:absolute;left:56px;right:56px;bottom:46px;height:230px;padding:30px 34px;display:flex;align-items:center;gap:26px'>
+    <div style='flex:1;min-width:0'>
+      <div class='cond' style='font-size:54px;line-height:1.02;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>{html.escape(it['title'])}</div>
+      <div style='font-size:28px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'><span class='muted'>{it['time']} · {html.escape(it['venue'])}</span></div>
+      <div style='font-size:28px;margin-top:6px'>{tag}</div>
+    </div>
+    <span class='cta'>{it['way']}</span>
+  </div>"""
+              name = shot(W, H, body, f"post{pi}-{i:02d}.jpg"); post["slides"].append(name); post["events"].append(it["id"]); man["carousel"].append(name)
+            if pi == parts:
+                name = shot(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(name)
+            man["posts"].append(post)
         SW, SH = 1080, 1920
         for i, it in enumerate(items, 1):
             tag = f"<div class='handle' style='font-size:40px;margin-top:12px'>{html.escape(it['handle'])}</div>" if it["handle"] else ""
@@ -234,24 +310,32 @@ def render(day, out, events, handles):
 </div>"""
             man["stories"].append(shot(SW, SH, end_s, "story-99-end.jpg"))
         br.close()
-    lines = [f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}", ""]
-    for i, it in enumerate(items[:MAX_CAROUSEL_EVENTS], 1):
-        lines.append(f"{i}. {it['title']} · {it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
-        man["events"].append({k: it[k] for k in ("id", "title", "time", "venue", "way", "handle")})
-    lines += ["", "Every event is on the 4Us app. Link in bio.", "", "#LosAngeles #LAevents #BlackLA #4Us"]
-    man["caption"] = "\n".join(lines)
+    byid = {it["id"]: it for it in items}
+    for post in man["posts"]:
+        head = f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}" + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
+        lines = [head, ""]
+        for i, eid in enumerate(post["events"], 1):
+            it = byid[eid]
+            lines.append(f"{i}. {it['title']} · {it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
+        lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
+                  "", "#LosAngeles #LAevents #BlackLA #4Us"]
+        post["caption"] = "\n".join(lines)
+    man["events"] = [{k: it[k] for k in ("id", "title", "time", "venue", "way", "handle")} for it in items]
+    man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
     man["story_tags"] = [it["handle"] for it in items]
     (out / "manifest.json").write_text(json.dumps(man, indent=1))
-    row = lambda xs: "".join(f"<img src='{x}' loading='lazy'>" for x in xs)
+    def media(x):
+        return (f"<video src='{x}' autoplay muted loop playsinline></video>" if x.endswith(".mp4") else f"<img src='{x}' loading='lazy'>")
+    posts_html = "".join(f"<h2>Carousel post {p['part']} of {p['of']} ({len(p['slides'])} slides)</h2><div class='row'>{''.join(media(x) for x in p['slides'])}</div>"
+                         f"<pre>{html.escape(p['caption'])}</pre>" for p in man.get("posts", []))
     (out / "index.html").write_text(f"""<!doctype html><meta charset='utf-8'><meta name='robots' content='noindex'>
 <meta name='viewport' content='width=device-width,initial-scale=1'><title>4Us posts · {day}</title>
 <style>body{{background:#080F1D;color:#F5F8FF;font:16px system-ui;margin:0;padding:20px}}h2{{margin:28px 0 10px}}
-.row{{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}}.row img{{height:440px;border-radius:12px}}
+.row{{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}}.row img,.row video{{height:440px;border-radius:12px}}
 pre{{white-space:pre-wrap;background:#101C2D;padding:16px;border-radius:12px}}</style>
-<h1>4Us posts preview · {day.strftime('%A %b')} {day.day}</h1><p>Test mode: nothing has been posted.</p>
-<h2>Carousel ({len(man['carousel'])} slides)</h2><div class='row'>{row(man['carousel'])}</div>
-<h2>Caption</h2><pre>{html.escape(man['caption'])}</pre>
-<h2>Stories ({len(man['stories'])})</h2><div class='row'>{row(man['stories'])}</div>
+<h1>4Us posts preview · {day.strftime('%A %b')} {day.day}</h1><p>Test mode: nothing has been posted. The first slide of each post is the animated cover.</p>
+{posts_html}
+<h2>Stories ({len(man['stories'])})</h2><div class='row'>{''.join(media(x) for x in man['stories'])}</div>
 <p>Organizers tagged: {html.escape(', '.join(h for h in man['story_tags'] if h) or 'none found yet')}</p>""")
     print(json.dumps({"date": day.isoformat(), "events": len(items), "carousel": len(man["carousel"]), "stories": len(man["stories"])}))
     return man
