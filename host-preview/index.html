@@ -158,6 +158,7 @@
             <li><b>Then:</b> we confirm the details, your tickets or RSVPs, and payouts straight to you.</li>
             <li><b>After:</b> your promo kit, plus a spotlight on you by 4Us.</li>
           </ul>
+          <a class="sb-ghost" href="https://explore.4us.co/">Back to Explore</a>
           <a class="sb-ghost" href="/">Back to CUR8</a>
         </section>
       </div>
@@ -187,7 +188,7 @@ const EVENT_Q = [
   {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
   {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18+', '21+']},
   {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
-  {k: 'host',     q: "Who's hosting? Your name, brand, or crew.", label: 'Host'}];
+  {k: 'host',     q: "Who's hosting?", hint: 'Organizer name, brand, or crew', label: 'Host'}];
 const CITY_Q = [
   {k: 'city', q: 'Which city are you in?', label: 'City'},
   {k: 'community', q: 'Who are your people there? What community do you bring together?', label: 'Your community'},
@@ -209,9 +210,9 @@ const visible = () => Q.filter(x => !(x.paid && isFree()));
 function showQ() {
   const list = visible(); qi = Math.max(0, Math.min(qi, list.length - 1)); const x = list[qi];
   $('qn').textContent = `Question ${qi + 1} of ${list.length}`; $('q').textContent = x.q; $('qhint').textContent = x.hint || '';
-  $('choices').innerHTML = (x.choices || []).map(c => `<button class="hv-opt${A[x.k] === c ? ' on' : ''}" type="button">${c}</button>`).join('');
+  $('choices').innerHTML = (x.choices || []).map(c => `<button class="hv-opt${A[x.k] === c ? ' on' : ''}" type="button" data-v="${c}">${c === 'Free to pull up' ? 'Free to<br>pull up' : c}</button>`).join('');
   $('choices').hidden = !x.choices;
-  $('choices').querySelectorAll('button').forEach(b => b.onclick = () => { $('ans').value = b.textContent; keep(); showQ(); });
+  $('choices').querySelectorAll('button').forEach(b => b.onclick = () => { $('ans').value = b.dataset.v; keep(); showQ(); });
   $('ans').value = A[x.k] || ''; $('bar').style.width = (qi / list.length * 100) + '%';
   $('prev').style.visibility = qi ? 'visible' : 'hidden';
   $('next').textContent = qi === list.length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip');
@@ -240,7 +241,7 @@ function finishNote() { return new Promise(res => {
     const r = new FileReader(); r.onload = () => { audioB64 = r.result; res(); }; r.readAsDataURL(b); };
   if (mediaRec.state !== 'inactive') mediaRec.stop(); else res();
 }); }
-function stopListening() { if (!live) return; rec && rec.stop(); mediaRec && mediaRec.state === 'recording' && mediaRec.pause(); clearInterval(timer); setLive(false); tick(); keep(); }
+function stopListening() { if (!live) return; live = false; if (rec) { rec.onresult = null; rec.onend = null; try { rec.stop(); } catch (_) {} rec = null; } mediaRec && mediaRec.state === 'recording' && mediaRec.pause(); clearInterval(timer); setLive(false); tick(); keep(); }
 $('mic').onclick = async () => {
   if (live) return stopListening();
   $('msg1').textContent = '';
