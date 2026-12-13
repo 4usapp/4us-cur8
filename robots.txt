@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /social/
 Disallow: /host-preview/
+Disallow: /explore-preview/
 
 Sitemap: https://cur8.4us.co/sitemap.xml
