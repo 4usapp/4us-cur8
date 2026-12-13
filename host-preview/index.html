@@ -32,6 +32,15 @@
     .hv-pref{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
     .sb-ticket button.hv-opt{background:#080f1ecc!important;border:1px solid #9cd9ff4d!important;color:#eaf6ff!important;border-radius:14px!important;padding:12px 6px!important;width:auto!important;box-shadow:none!important;font-weight:600}
     .sb-ticket button.hv-opt.on{background:linear-gradient(180deg,#ffd77a,#f0b23a)!important;color:#080f1e!important;border-color:#f0b23a!important}
+    .hv-block{border:1px solid #9cd9ff33;border-radius:16px;padding:12px;margin:0 0 12px;background:#ffffff05}
+    .hv-block>b{display:block;margin:0 0 4px}
+    .hv-told{font-size:.82rem;color:#9cd9ff;margin:0 0 8px}
+    .hv-row{border:1px solid #9cd9ff26;border-radius:14px;padding:10px;margin:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+    .hv-row label{display:block;font-size:.75rem;color:#bfe6ff}
+    .hv-row input{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid #9cd9ff4d;background:#080f1ecc;color:#fff;font-size:16px;margin-top:3px}
+    .hv-row .wide{grid-column:1/-1}
+    .sb-ticket button.hv-x{position:absolute!important;top:6px;right:8px;width:auto!important;padding:2px 8px!important;background:none!important;border:0!important;color:#ff9b9b!important;box-shadow:none!important;font-size:.8rem}
+    .sb-ticket button.hv-add{width:100%!important;background:transparent!important;border:1px dashed #9cd9ff66!important;color:#9cd9ff!important;border-radius:12px!important;padding:10px!important;box-shadow:none!important}
     .hv-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 18px}
     .hv-chips>span{font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid #9cd9ff40;color:#d6ecff;background:#ffffff08}
     .hv-chips>span b{color:#ffd477}
@@ -73,7 +82,7 @@
         <h1 id="heroH">Host with <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></h1>
         <p id="heroP">No forms to fight with. Tell us about your event, and we'll set up the rest with you.</p>
       </div>
-      <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>Done-for-you promo kit</span><span>A spotlight on you by 4Us</span><span>Tickets or RSVPs</span></div>
+      <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>A promo kit for you by 4Us</span><span>A spotlight on you by 4Us</span><span>Tickets or RSVPs</span></div>
 
       <div class="sb-ticket">
         <div class="sb-trim" aria-hidden="true">◇ ◆ ◇</div>
@@ -82,18 +91,19 @@
         <section id="s1">
           <h2 class="hv-h" id="s1h">Tell us about your event</h2>
           <p class="hv-sub" id="s1sub">Answer out loud or type. A flyer helps us fill in the rest.</p>
-          <label class="sb-pick" id="flyerPick"><b>📸 Add your flyer</b><small>Optional, but it saves you time</small><input id="flyer" type="file" accept="image/*" hidden></label>
+          <label class="sb-pick" id="flyerPick"><b>📸 Add your flyer</b><input id="flyer" type="file" accept="image/*" hidden></label>
           <div class="sb-thumbs" id="thumbs"></div>
           <div class="hv-bar"><i id="bar"></i></div>
           <div class="hv-qcard">
             <div class="hv-qtop"><span class="hv-qn" id="qn"></span></div>
             <p class="hv-q" id="q"></p>
             <p class="hv-qhint" id="qhint"></p>
+            <div class="hv-pref" id="choices" style="margin:10px 0 0"></div>
           </div>
-          <button class="hv-mic" id="mic" aria-label="Answer out loud">
+          <button class="hv-mic" id="mic" aria-label="Tap to answer">
             <svg viewBox="0 0 24 24" fill="none" stroke="#211706" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#211706"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
           </button>
-          <p class="hv-hint" id="micHint">Tap to answer out loud</p>
+          <p class="hv-hint" id="micHint">Tap to answer</p>
           <div class="hv-rec" id="rec"></div>
           <textarea class="hv-said" id="ans" placeholder="Your answer shows up here. Fix anything, or just type."></textarea>
           <div class="hv-nav"><button class="hv-skip" id="prev" type="button">Back</button><button class="sb-go" id="next" type="button">Next</button></div>
@@ -148,13 +158,13 @@ const $ = id => document.getElementById(id);
 const CITY = new URLSearchParams(location.search).has('city');
 // Each question fills one field. Paid-only questions are skipped for free / RSVP events.
 const EVENT_Q = [
-  {k: 'entry',    q: 'Is it free, RSVP, or ticketed?', label: 'Free, RSVP, or ticketed', hint: 'Free to walk in, free with RSVP, or paid tickets'},
+  {k: 'entry',    q: 'Is it free, RSVP, or ticketed?', label: 'Free, RSVP, or ticketed', hint: 'Paid tickets, free with RSVP, or free to pull up', choices: ['Paid tickets', 'Free with RSVP', 'Free to pull up']},
   {k: 'name',     q: "What's the name of your event?", label: 'Event name'},
   {k: 'when',     q: 'What day is it, and what time does it start and end?', label: 'Date and time'},
   {k: 'venue',    q: "What's the venue name and address?", label: 'Venue and address'},
-  {k: 'tiers',    q: 'What ticket tiers do you want, and how much is each?', label: 'Ticket tiers and prices', hint: 'Early bird, general admission, VIP, 2-for-1…', paid: true},
-  {k: 'sales',    q: 'When should ticket sales start and end?', label: 'When sales open and close', hint: 'Include any early-bird window', paid: true},
-  {k: 'tables',   q: 'Any VIP tables or bottle service? How many, and how much?', label: 'VIP tables / bottle service', paid: true},
+  {k: 'tiers',    q: 'What are your ticket tiers? Name, price, and how many of each.', label: 'Ticket tiers', hint: 'Like: General $30, 200 tickets. VIP $60, 50 tickets. Early bird $20.', paid: true},
+  {k: 'sales',    q: 'When should ticket sales start and end? Any early-bird window?', label: 'Sales open and close', paid: true},
+  {k: 'tables',   q: 'Any VIP tables or bottle service? How many, the minimum spend, and how many people per table?', label: 'VIP tables', hint: 'Like: 5 VIP tables, $400 minimum, 6 people each.', paid: true},
   {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
   {k: 'ages',     q: 'Is it 21 and up, 18 and up, or all ages?', label: 'Ages'},
   {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
@@ -175,11 +185,14 @@ if (CITY) {
   $('perks').hidden = true; $('flyerPick').hidden = true; $('typeIt').hidden = true;
   $('s2h').textContent = "Here's your city"; $('doneP').textContent = "We'll reach out about bringing 4Us to your city."; $('doneList').hidden = true;
 }
-const isFree = () => /\bfree\b|\brsvp\b/i.test(A.entry || '') && !/\bticket|\$|paid/i.test(A.entry || '');
+const isFree = () => /\bfree\b|\brsvp\b|pull up|walk/i.test(A.entry || '') && !/\bticket|\$|paid/i.test(A.entry || '');
 const visible = () => Q.filter(x => !(x.paid && isFree()));
 function showQ() {
   const list = visible(); qi = Math.max(0, Math.min(qi, list.length - 1)); const x = list[qi];
   $('qn').textContent = `Question ${qi + 1} of ${list.length}`; $('q').textContent = x.q; $('qhint').textContent = x.hint || '';
+  $('choices').innerHTML = (x.choices || []).map(c => `<button class="hv-opt${A[x.k] === c ? ' on' : ''}" type="button">${c}</button>`).join('');
+  $('choices').hidden = !x.choices;
+  $('choices').querySelectorAll('button').forEach(b => b.onclick = () => { $('ans').value = b.textContent; keep(); showQ(); });
   $('ans').value = A[x.k] || ''; $('bar').style.width = (qi / list.length * 100) + '%';
   $('prev').style.visibility = qi ? 'visible' : 'hidden';
   $('next').textContent = qi === list.length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip');
@@ -191,7 +204,7 @@ function keep() { const x = visible()[qi]; if (x) A[x.k] = $('ans').value.trim()
 // ---- voice: live speech-to-text, plus one voice note of the whole thing ----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, live = false, base = '', mediaRec = null, chunks = [], audioB64 = '', audioType = '', t0 = 0, timer = null, stream = null;
-function setLive(on) { live = on; $('mic').classList.toggle('live', on); $('micHint').textContent = on ? 'Listening… tap when you’re done' : 'Tap to answer out loud'; }
+function setLive(on) { live = on; $('mic').classList.toggle('live', on); $('micHint').textContent = on ? 'Listening…' : 'Tap to answer'; }
 function tick() { const s = Math.round((Date.now() - t0) / 1000); $('rec').innerHTML = live ? `<i class="hv-dot"></i> ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; }
 async function ensureNote() {
   if (mediaRec) { if (mediaRec.state === 'paused') mediaRec.resume(); return true; }
@@ -227,10 +240,47 @@ $('next').onclick = () => { stopListening(); keep(); if (qi >= visible().length 
 $('prev').onclick = () => { stopListening(); keep(); qi--; showQ(); };
 
 // ---- review: every answer in its own box ----
+const TIER_F = [['name', 'Tier name', 'General admission', 'wide'], ['price', 'Price ($)', '30'], ['qty', 'Quantity', '200'], ['early', 'Early-bird price ($)', 'optional']];
+const TABLE_F = [['name', 'Table name', 'VIP table', 'wide'], ['count', 'How many', '5'], ['min', 'Min spend ($)', '400'], ['deposit', 'Deposit ($)', 'optional'], ['people', 'Max people', '6']];
+const ROWS = {tiers: [], tables: []};
+const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+function guessTiers(t) {
+  const out = []; const re = /([A-Za-z][A-Za-z\- ]{1,30}?)\s*(?:tickets?|tier)?\s*(?:is|are|at|for|:|-)?\s*\$\s?(\d+(?:\.\d\d)?)(?:[,.]?\s*(\d+)\s*(?:tickets|of them|spots))?/gi; let m;
+  while ((m = re.exec(t || ''))) { const name = m[1].replace(/^(and|then|a|an|the|my|i want|we have)\s+/i, '').trim(); if (/early/i.test(name) && out.length) { out[0].early = m[2]; continue; } out.push({name: cap(name), price: m[2], qty: m[3] || '', early: ''}); }
+  return out;
+}
+function guessTables(t) {
+  const m = (t || '').match(/(\d+)\s+([A-Za-z ]*?)tables?[^$\d]*\$?\s?(\d+)?(?:[^\d]*(\d+)\s*(?:people|guests|person))?/i);
+  return m ? [{name: cap((m[2] || '').trim() || 'VIP') + ' table', count: m[1], min: m[3] || '', deposit: '', people: m[4] || ''}] : [];
+}
+function rowsHTML(kind) {
+  const F = kind === 'tiers' ? TIER_F : TABLE_F;
+  return ROWS[kind].map((r, i) => `<div class="hv-row"><button class="hv-x" type="button" data-i="${i}">Remove</button>` +
+    F.map(([k, l, ph, w]) => `<label class="${w || ''}">${l}<input data-i="${i}" data-f="${k}" value="${String(r[k] || '').replace(/"/g, '&quot;')}" placeholder="${ph}" ${k === 'name' ? '' : 'inputmode="decimal"'}></label>`).join('') + '</div>').join('') +
+    `<button class="hv-add" type="button">+ Add ${kind === 'tiers' ? 'tier' : 'table'}</button>`;
+}
+function block(kind, x) {
+  return `<div class="hv-block" id="blk-${kind}"><b>${x.label}</b>${A[x.k] ? `<p class="hv-told">You said: ${A[x.k].replace(/</g, '&lt;')}</p>` : ''}<div class="rows">${rowsHTML(kind)}</div></div>`;
+}
+function wireRows(kind) {
+  const el = $('blk-' + kind); if (!el) return;
+  const redo = () => { el.querySelector('.rows').innerHTML = rowsHTML(kind); wireRows(kind); };
+  el.querySelectorAll('input').forEach(t => t.oninput = () => { ROWS[kind][+t.dataset.i][t.dataset.f] = t.value; });
+  el.querySelectorAll('.hv-x').forEach(b => b.onclick = () => { ROWS[kind].splice(+b.dataset.i, 1); redo(); });
+  el.querySelector('.hv-add').onclick = () => { ROWS[kind].push({}); redo(); };
+}
+function rowsText(kind) {
+  return ROWS[kind].filter(r => Object.values(r).some(Boolean)).map(r => kind === 'tiers'
+    ? `${r.name || 'Tier'} · $${r.price || '?'} · ${r.qty || '?'} tickets${r.early ? ' · early bird $' + r.early : ''}`
+    : `${r.count || '?'} × ${r.name || 'Table'} · min spend $${r.min || '?'}${r.deposit ? ' · deposit $' + r.deposit : ''} · up to ${r.people || '?'} people`).join('\n');
+}
 function review() {
   stopListening(); keep();
-  $('fields').innerHTML = visible().map(x => `<label class="sb-field"><span>${x.label}</span><textarea data-k="${x.k}" rows="${['about','tiers','tables','sales'].includes(x.k) ? 3 : ['venue','when','host','community','missing','first'].includes(x.k) ? 2 : 1}" maxlength="600" style="min-height:0">${(A[x.k] || '').replace(/</g, '&lt;')}</textarea></label>`).join('');
+  if (!ROWS.tiers.length) ROWS.tiers = guessTiers(A.tiers); if (!ROWS.tiers.length) ROWS.tiers = [{}];
+  if (!ROWS.tables.length) ROWS.tables = guessTables(A.tables);
+  $('fields').innerHTML = visible().map(x => (x.k === 'tiers' || x.k === 'tables') ? block(x.k, x) : `<label class="sb-field"><span>${x.label}</span><textarea data-k="${x.k}" rows="${['about','tiers','tables','sales'].includes(x.k) ? 3 : ['venue','when','host','community','missing','first'].includes(x.k) ? 2 : 1}" maxlength="600" style="min-height:0">${(A[x.k] || '').replace(/</g, '&lt;')}</textarea></label>`).join('');
   $('fields').querySelectorAll('textarea').forEach(t => t.oninput = () => { A[t.dataset.k] = t.value; });
+  wireRows('tiers'); wireRows('tables');
   $('s1').hidden = true; $('s2').hidden = false; window.scrollTo({top: 0, behavior: 'smooth'});
   finishNote();
 }
@@ -255,8 +305,12 @@ $('send').onclick = async () => {
   await finishNote();
   const ig = ((A.host || '').match(/@([A-Za-z0-9._]{2,30})/) || [])[1] || '';
   const said = visible().filter(x => A[x.k]).map(x => `${x.label}: ${A[x.k]}`).join('\n');
+  const out = Object.assign({}, A);
+  if (!isFree()) { const t = rowsText('tiers'), b = rowsText('tables');
+    out.tiers = t + (A.tiers ? (t ? '\n' : '') + 'They said: ' + A.tiers : '');
+    out.tables = b + (A.tables ? (b ? '\n' : '') + 'They said: ' + A.tables : ''); }
   const body = Object.assign({action: 'host', type: CITY ? 'city' : 'event', website: $('website').value, contactPref: pref,
-    name: $('c_name').value, phone, email, instagram: ig, said, audio: audioB64, audioType, flyer: flyerB64, flyerType: flyerB64 ? 'image/jpeg' : ''}, {answers: A});
+    name: $('c_name').value, phone, email, instagram: ig, said, audio: audioB64, audioType, flyer: flyerB64, flyerType: flyerB64 ? 'image/jpeg' : ''}, {answers: out});
   try {
     const r = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify(body)}); const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Something went wrong');
