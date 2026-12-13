@@ -15,9 +15,10 @@
   <link rel="stylesheet" href="/cur8/page.css">
   <link rel="stylesheet" href="/cur8/sb.css">
   <style>
-    .sb-ticket button.hv-mic{display:block!important;margin:8px auto 10px!important;width:148px!important;height:148px!important;padding:0!important;border-radius:50%!important;
-      background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd477 35%,#e8a93a 70%,#9d5208)!important;box-shadow:0 0 0 6px #ffd47722,0 20px 60px -12px #f0b23a!important;border:0!important}
-    .sb-ticket button.hv-mic.live{background:radial-gradient(circle at 35% 30%,#ffe2e2,#ff8a8a 40%,#d94545 80%)!important}
+    .sb-ticket button.hv-mic{display:block!important;margin:6px auto 8px!important;width:84px!important;height:84px!important;padding:0!important;border-radius:50%!important;
+      background:linear-gradient(180deg,#ffe3a0,#f0b23a)!important;box-shadow:0 8px 22px -10px #f0b23a!important;border:0!important}
+    .sb-ticket button.hv-mic svg{width:34px!important;height:34px!important}
+    .sb-ticket button.hv-mic.live{background:linear-gradient(180deg,#ffb3b3,#e55b5b)!important}
     .sb-ticket button.sb-go{background:linear-gradient(180deg,#ffd77a,#f0b23a)!important;color:#080f1e!important;border:0!important;border-radius:16px!important;width:100%!important;padding:16px!important;font-weight:800!important}
     .sb-ticket button.hv-small{background:none!important;border:0!important;box-shadow:none!important;color:#9cd9ff!important;width:auto!important;padding:6px!important;text-decoration:underline}
     .hv-qcard{border:1px solid #9cd9ff33;border-radius:18px;padding:16px;background:#ffffff06;margin:6px 0 10px}
@@ -39,7 +40,8 @@
     .hv-row label{display:block;font-size:.75rem;color:#bfe6ff}
     .hv-row input{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid #9cd9ff4d;background:#080f1ecc;color:#fff;font-size:16px;margin-top:3px}
     .hv-row .wide{grid-column:1/-1}
-    .sb-ticket button.hv-x{position:absolute!important;top:6px;right:8px;width:auto!important;padding:2px 8px!important;background:none!important;border:0!important;color:#ff9b9b!important;box-shadow:none!important;font-size:.8rem}
+    .hv-rowtop{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#9cd9ff;margin:-2px 0 2px}
+    .sb-ticket button.hv-x{width:auto!important;padding:2px 8px!important;background:none!important;border:0!important;color:#ff9b9b!important;box-shadow:none!important;font-size:.8rem}
     .sb-ticket button.hv-add{width:100%!important;background:transparent!important;border:1px dashed #9cd9ff66!important;color:#9cd9ff!important;border-radius:12px!important;padding:10px!important;box-shadow:none!important}
     .hv-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 18px}
     .hv-chips>span{font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid #9cd9ff40;color:#d6ecff;background:#ffffff08}
@@ -47,7 +49,7 @@
     .hv-mic{display:block;width:148px;height:148px;margin:8px auto 10px;border-radius:50%;border:0;cursor:pointer;position:relative;
       background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd477 35%,#e8a93a 70%,#9d5208);box-shadow:0 0 0 6px #ffd47722,0 20px 60px -12px #f0b23a}
     .hv-mic svg{width:58px;height:58px}
-    .hv-mic::before,.hv-mic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #ffd47766;opacity:0}
+    .hv-mic::before,.hv-mic::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid #ff8a8a88;opacity:0}
     .hv-mic.live::before{animation:hv-ring 1.6s ease-out infinite}.hv-mic.live::after{animation:hv-ring 1.6s .8s ease-out infinite}
     @keyframes hv-ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
     .hv-mic.live{background:radial-gradient(circle at 35% 30%,#ffe2e2,#ff8a8a 40%,#d94545 80%)}
@@ -80,7 +82,7 @@
     <div class="sb-wrap">
       <div class="sb-hero">
         <h1 id="heroH">Host with <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></h1>
-        <p id="heroP">No forms to fight with. Tell us about your event, and we'll set up the rest with you.</p>
+        <p id="heroP">Tell us about your event, and we'll set up the rest with you.</p>
       </div>
       <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>A promo kit for you by 4Us</span><span>A spotlight on you by 4Us</span><span>Tickets or RSVPs</span></div>
 
@@ -98,7 +100,7 @@
             <div class="hv-qtop"><span class="hv-qn" id="qn"></span></div>
             <p class="hv-q" id="q"></p>
             <p class="hv-qhint" id="qhint"></p>
-            <div class="hv-pref" id="choices" style="margin:10px 0 0"></div>
+            <div class="hv-pref" id="choices" style="margin:10px 0 0;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))"></div>
           </div>
           <button class="hv-mic" id="mic" aria-label="Tap to answer">
             <svg viewBox="0 0 24 24" fill="none" stroke="#211706" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#211706"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
@@ -166,7 +168,7 @@ const EVENT_Q = [
   {k: 'sales',    q: 'When should ticket sales start and end? Any early-bird window?', label: 'Sales open and close', paid: true},
   {k: 'tables',   q: 'Any VIP tables or bottle service? How many, the minimum spend, and how many people per table?', label: 'VIP tables', hint: 'Like: 5 VIP tables, $400 minimum, 6 people each.', paid: true},
   {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
-  {k: 'ages',     q: 'Is it 21 and up, 18 and up, or all ages?', label: 'Ages'},
+  {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18 and up', '21 and up']},
   {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
   {k: 'host',     q: "Who's hosting, and what's your Instagram?", label: 'Host and Instagram'}];
 const CITY_Q = [
@@ -255,7 +257,7 @@ function guessTables(t) {
 }
 function rowsHTML(kind) {
   const F = kind === 'tiers' ? TIER_F : TABLE_F;
-  return ROWS[kind].map((r, i) => `<div class="hv-row"><button class="hv-x" type="button" data-i="${i}">Remove</button>` +
+  return ROWS[kind].map((r, i) => `<div class="hv-row"><div class="hv-rowtop wide"><span>${kind === 'tiers' ? 'Tier' : 'Table'} ${i + 1}</span><button class="hv-x" type="button" data-i="${i}">Remove</button></div>` +
     F.map(([k, l, ph, w]) => `<label class="${w || ''}">${l}<input data-i="${i}" data-f="${k}" value="${String(r[k] || '').replace(/"/g, '&quot;')}" placeholder="${ph}" ${k === 'name' ? '' : 'inputmode="decimal"'}></label>`).join('') + '</div>').join('') +
     `<button class="hv-add" type="button">+ Add ${kind === 'tiers' ? 'tier' : 'table'}</button>`;
 }
