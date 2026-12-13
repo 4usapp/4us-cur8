@@ -243,20 +243,34 @@ function finishNote() { return new Promise(res => {
     const r = new FileReader(); r.onload = () => { audioB64 = r.result; res(); }; r.readAsDataURL(b); };
   if (mediaRec.state !== 'inactive') mediaRec.stop(); else res();
 }); }
-function stopListening() { if (!live) return; live = false; if (rec) { rec.onresult = null; rec.onend = null; try { rec.stop(); } catch (_) {} rec = null; } mediaRec && mediaRec.state === 'recording' && mediaRec.pause(); clearInterval(timer); setLive(false); tick(); keep(); }
+// One speech session, reused. iPhones only allow one at a time, so a new answer waits for the old one to fully close.
+let srActive = false, heardAt = 0, quiet = null;
+function getRec() {
+  if (rec || !SR) return rec;
+  rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+  rec.onstart = () => { srActive = true; };
+  rec.onresult = e => { if (!live) return; let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $('ans').value = base + t; heardAt = Date.now(); $('ans').oninput(); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { $('msg1').textContent = 'Your mic is blocked. You can type instead.'; live && stopListening(); } };
+  rec.onend = () => { srActive = false; if (live) { base = $('ans').value ? $('ans').value.trim() + ' ' : ''; try { rec.start(); } catch (_) {} } };
+  return rec;
+}
+function stopListening() {
+  if (!live) return;
+  live = false; clearTimeout(quiet);
+  if (rec && srActive) { try { rec.abort(); } catch (_) {} }
+  mediaRec && mediaRec.state === 'recording' && mediaRec.pause();
+  clearInterval(timer); setLive(false); tick(); keep();
+}
 $('mic').onclick = async () => {
   if (live) return stopListening();
   $('msg1').textContent = '';
   if (!(await ensureNote()) && !SR) return;
-  if (SR) {
-    rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
-    base = $('ans').value ? $('ans').value.trim() + ' ' : '';
-    rec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $('ans').value = base + t; $('ans').oninput(); };
-    rec.onerror = ev => { if (ev.error === 'not-allowed') $('msg1').textContent = 'Your mic is blocked. You can type instead.'; };
-    rec.onend = () => { if (live) { try { rec.start(); } catch (_) { setLive(false); } } };
-    try { rec.start(); } catch (_) {}
-  }
-  t0 = Date.now(); timer = setInterval(tick, 500); setLive(true); tick();
+  base = $('ans').value ? $('ans').value.trim() + ' ' : '';
+  t0 = Date.now(); heardAt = 0; timer = setInterval(tick, 500); setLive(true); tick();
+  const r = getRec();
+  if (r) { if (srActive) { try { r.abort(); } catch (_) {} } else { try { r.start(); } catch (_) {} } }   // onend restarts it when the old one closes
+  clearTimeout(quiet);
+  quiet = setTimeout(() => { if (live && !heardAt) $('msg1').textContent = "Not hearing anything yet. Check that your mic is allowed, or just type."; }, 5000);
 };
 $('next').onclick = () => { stopListening(); keep(); if (qi >= visible().length - 1) return review(); qi++; showQ(); };
 $('prev').onclick = () => { stopListening(); keep(); qi--; showQ(); };
