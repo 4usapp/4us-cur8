@@ -18,7 +18,7 @@ if TOKEN.startswith("EAA"):          # a Facebook-login key: use the Facebook Gr
     GRAPH = "https://graph.facebook.com/v23.0"
 LIVE = os.environ.get("LIVE_POSTING") == "1"
 STORY_START_HOUR = int(os.environ.get("STORY_START_HOUR", "10"))
-IG_USER_ID = os.environ.get("IG_USER_ID", "17841466366017781")   # @4us.app
+IG_USER_ID = os.environ.get("IG_USER_ID", "17841466366017781")   # @made.4us.co (was @4us.app)
 STORY_END_HOUR = int(os.environ.get("STORY_END_HOUR", "20"))
 
 def api(method, path, **params):
@@ -79,7 +79,7 @@ def post_carousels(day, man, me, folder=None):
     return posted
 
 def stories_posted_today(me, day):
-    """How many Stories @4us.app has up from today (LA time). GitHub sometimes skips a scheduled run, so each run catches up."""
+    """How many Stories @made.4us.co has up from today (LA time). GitHub sometimes skips a scheduled run, so each run catches up."""
     try:
         data = api("GET", f"{me}/stories", fields="id,timestamp").get("data", [])
     except SystemExit as e:
