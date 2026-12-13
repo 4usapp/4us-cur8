@@ -191,16 +191,18 @@ const EVENT_Q = [
   {k: 'host',     q: "Who's hosting?", hint: 'Organizer name, brand, or crew', label: 'Host'}];
 const CITY_Q = [
   {k: 'city', q: 'Which city are you in?', label: 'City'},
-  {k: 'community', q: 'Who are your people there? What community do you bring together?', label: 'Your community'},
+  {k: 'community', q: 'What do you host, or what community do you bring together?', label: 'What you host'},
+  {k: 'often', q: 'How often do you or your crew throw events?', label: 'How often', choices: ['Weekly', 'A few a month', 'Monthly', 'A few a year']},
+  {k: 'size', q: 'About how many people come out?', label: 'Usual crowd', choices: ['Under 50', '50–150', '150–500', '500+']},
   {k: 'missing', q: "What's missing in your city's scene right now?", label: "What's missing"},
-  {k: 'first', q: 'What would you host first with 4Us?', label: 'What you’d host first'},
-  {k: 'host', q: "Who are you? Your name, brand, or organization.", label: 'You'}];
+  {k: 'refer', q: 'Who else in your city should we talk to?', hint: 'Other organizers, venues, or leaders. Names or Instagrams.', label: 'Who else to talk to'},
+  {k: 'host', q: 'Who are you?', hint: 'Your name, brand, or organization', label: 'You'}];
 const Q = CITY ? CITY_Q : EVENT_Q;
 const A = {};
 let qi = 0;
 if (CITY) {
   $('heroH').innerHTML = 'Bring <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span>&nbsp;to your city';
-  $('heroP').textContent = "Tell us about your city and your community. We'll reach out about our January 2027 city pilot.";
+  $('heroP').textContent = "4Us is coming to new cities. Tell us about yours, and the people who bring it together.";
   $('s1h').textContent = 'Tell us about your city'; $('s1sub').textContent = 'Answer out loud or type.';
   $('perks').hidden = true; $('flyerPick').hidden = true; $('typeIt').hidden = true;
   $('s2h').textContent = "Here's your city"; $('doneP').textContent = "We'll reach out about bringing 4Us to your city."; $('doneList').hidden = true;
@@ -260,14 +262,32 @@ $('next').onclick = () => { stopListening(); keep(); if (qi >= visible().length 
 $('prev').onclick = () => { stopListening(); keep(); qi--; showQ(); };
 
 // ---- review: every answer in its own box ----
-const TIER_F = [['name', 'Tier name', 'General admission', 'wide'], ['price', 'Price ($)', '30'], ['qty', 'Quantity', '200'], ['early', 'Early-bird price ($)', 'optional']];
+const TIER_F = [['name', 'Tier name', 'General admission', 'wide'], ['price', 'Price ($)', '30'], ['qty', 'Quantity', '200'], ['early', 'Early-bird price ($)', 'optional'], ['earlyN', 'Early-bird tickets', 'optional']];
 const TABLE_F = [['name', 'Table name', 'VIP table', 'wide'], ['count', 'How many', '5'], ['min', 'Min spend ($)', '400'], ['deposit', 'Deposit ($)', 'optional'], ['people', 'Max people', '6']];
 const ROWS = {tiers: [], tables: []};
 const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+const NUMW = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,hundred:100};
+const KNOWN = [[/early ?bird/i, 'Early bird'], [/\bgeneral admission\b|\bgeneral\b|\bGA\b/i, 'General admission'], [/\bVIP\b/i, 'VIP'], [/\bpremium\b/i, 'Premium'],
+  [/\bregular\b/i, 'Regular'], [/\bstudent/i, 'Student'], [/\bgroup\b/i, 'Group'], [/2[ -]?for[ -]?1|two for one/i, '2-for-1'], [/\bcouples?\b/i, 'Couples']];
 function guessTiers(t) {
-  const out = []; const re = /([A-Za-z][A-Za-z\- ]{1,30}?)\s*(?:tickets?|tier)?\s*(?:is|are|at|for|:|-)?\s*\$\s?(\d+(?:\.\d\d)?)(?:[,.]?\s*(\d+)\s*(?:tickets|of them|spots))?/gi; let m;
-  while ((m = re.exec(t || ''))) { const name = m[1].replace(/^(and|then|a|an|the|my|i want|we have)\s+/i, '').trim(); if (/early/i.test(name) && out.length) { out[0].early = m[2]; continue; } out.push({name: cap(name), price: m[2], qty: m[3] || '', early: ''}); }
-  return out;
+  t = (t || '').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty)\b/gi, w => NUMW[w.toLowerCase()]).replace(/(\d)([a-z])/gi, '$1 $2');
+  const tiers = []; let early = null;
+  const parts = [];
+  for (const c of t.split(/\band then\b|\bthen\b|[,.;]|\band\b(?=[^$]*\$)/i)) {
+    if (/\$|\d+\s*dollars?/i.test(c) || !parts.length) parts.push(c); else parts[parts.length - 1] += ' ' + c;   // "General $30, 200 tickets" stays together
+  }
+  for (const seg of parts) {
+    const pm = seg.match(/\$\s?(\d+(?:\.\d\d)?)|(\d+(?:\.\d\d)?)\s*dollars?/i); if (!pm) continue;
+    const price = pm[1] || pm[2];
+    const known = KNOWN.find(([re]) => re.test(seg));
+    const rest = seg.replace(pm[0], ' ').replace(known ? known[0] : /$^/, ' ');
+    const qm = rest.match(/(\d+)\s*(?:tickets?|spots|of them|people)?/i);
+    let name = known ? known[1] : cap(rest.replace(/\d+/g, ' ').replace(/\b(let'?s|lets|do|we'?ll|will|have|want|another|tickets?|at|for|of|them|i|we|a|an|the|and|then|is|are|each|tier|price|priced)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || 'Tier';
+    if (known && known[1] === 'Early bird') { early = {price, n: qm ? qm[1] : ''}; continue; }
+    tiers.push({name, price, qty: qm ? qm[1] : '', early: '', earlyN: ''});
+  }
+  if (early) { if (tiers.length) { tiers[0].early = early.price; tiers[0].earlyN = early.n; } else tiers.push({name: 'Early bird', price: early.price, qty: early.n}); }
+  return tiers;
 }
 function guessTables(t) {
   const m = (t || '').match(/(\d+)\s+([A-Za-z ]*?)tables?[^$\d]*\$?\s?(\d+)?(?:[^\d]*(\d+)\s*(?:people|guests|person))?/i);
@@ -291,7 +311,7 @@ function wireRows(kind) {
 }
 function rowsText(kind) {
   return ROWS[kind].filter(r => Object.values(r).some(Boolean)).map(r => kind === 'tiers'
-    ? `${r.name || 'Tier'} · $${r.price || '?'} · ${r.qty || '?'} tickets${r.early ? ' · early bird $' + r.early : ''}`
+    ? `${r.name || 'Tier'} · $${r.price || '?'} · ${r.qty || '?'} tickets${r.early ? ' · early bird $' + r.early + (r.earlyN ? ' for the first ' + r.earlyN : '') : ''}`
     : `${r.count || '?'} × ${r.name || 'Table'} · min spend $${r.min || '?'}${r.deposit ? ' · deposit $' + r.deposit : ''} · up to ${r.people || '?'} people`).join('\n');
 }
 function review() {
