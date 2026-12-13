@@ -3,30 +3,88 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Host with 4Us: founding organizers</title>
-  <meta name="description" content="Sell tickets on 4Us with no platform fees. We make your promo and spotlight you to our community.">
+  <title>Host with 4Us — 0% platform fees</title>
   <link rel="canonical" href="https://cur8.4us.co/start/">
-  <meta name="theme-color" content="#080f1e">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:site_name" content="4Us">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Host with 4Us: founding organizers">
-  <meta property="og:description" content="Sell tickets on 4Us with no platform fees. We make your promo and spotlight you to our community.">
+  <meta property="og:title" content="Host with 4Us">
+  <meta property="og:description" content="Tell us about your event, and we'll set up the rest with you. 0% platform fees.">
   <meta property="og:url" content="https://cur8.4us.co/start/">
   <meta property="og:image" content="https://cur8.4us.co/og-card.jpg">
-  <meta property="og:image:alt" content="4Us">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://cur8.4us.co/og-card.jpg">
+    <meta name="description" content="Tell us about your event. Talk or type, and a 4Us rep sets up the rest with you.">
+  <meta name="theme-color" content="#080f1e">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/explore-glass/customer-journey-compact.css">
   <link rel="stylesheet" href="/explore-glass/plain-headings.css">
   <link rel="stylesheet" href="/host/host.css">
   <link rel="stylesheet" href="/cur8/page.css">
   <link rel="stylesheet" href="/cur8/sb.css">
+  <style>
+    .sb-ticket button.hv-mic{display:block!important;margin:4px auto 4px!important;width:56px!important;height:56px!important;padding:0!important;border-radius:50%!important;
+      background:linear-gradient(180deg,#ffe3a0,#f0b23a)!important;box-shadow:0 8px 22px -10px #f0b23a!important;border:0!important}
+    .sb-ticket button.hv-mic svg{width:24px!important;height:24px!important}
+    .hv-hint{font-size:.85rem!important;font-weight:500!important}
+    .sb-ticket button.hv-mic.live{background:linear-gradient(180deg,#ffb3b3,#e55b5b)!important}
+    .sb-ticket button.sb-go{background:linear-gradient(180deg,#ffd77a,#f0b23a)!important;color:#080f1e!important;border:0!important;border-radius:16px!important;width:100%!important;padding:16px!important;font-weight:800!important}
+    .sb-ticket button.hv-small{background:none!important;border:0!important;box-shadow:none!important;color:#9cd9ff!important;width:auto!important;padding:6px!important;text-decoration:underline}
+    .hv-qcard{border:1px solid #9cd9ff33;border-radius:18px;padding:16px;background:#ffffff06;margin:6px 0 10px}
+    .hv-qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .hv-qn{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:#9cd9ff}
+    .sb-ticket button.hv-say{background:#ffffff10!important;border:1px solid #9cd9ff44!important;color:#eaf6ff!important;border-radius:999px!important;padding:6px 12px!important;font-size:.85rem!important;width:auto!important;box-shadow:none!important}
+    .hv-q{font-family:"Latin Modern Display",Georgia,serif;font-size:1.45rem;line-height:1.15;margin:4px 0 4px;color:#fff}
+    .hv-qhint{color:#9cd9ff;font-size:.85rem;margin:0}
+    .hv-nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}
+    .sb-ticket button.hv-skip{background:transparent!important;border:1px solid #9cd9ff55!important;color:#eaf6ff!important;border-radius:16px!important;box-shadow:none!important;width:100%!important;padding:14px!important}
+    .hv-bar{height:4px;border-radius:4px;background:#ffffff14;margin:0 0 12px;overflow:hidden}.hv-bar i{display:block;height:100%;background:linear-gradient(90deg,#9cd9ff,#ffd477);transition:width .3s}
+    .hv-pref{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+    .sb-ticket button.hv-opt{background:#080f1ecc!important;border:1px solid #9cd9ff4d!important;color:#eaf6ff!important;border-radius:14px!important;padding:12px 6px!important;width:auto!important;box-shadow:none!important;font-weight:600}
+    .sb-ticket button.hv-opt.on{background:linear-gradient(180deg,#ffd77a,#f0b23a)!important;color:#080f1e!important;border-color:#f0b23a!important}
+    .hv-block{border:1px solid #9cd9ff33;border-radius:16px;padding:12px;margin:0 0 12px;background:#ffffff05}
+    .hv-block>b{display:block;margin:0 0 4px}
+    .hv-told{font-size:.82rem;color:#9cd9ff;margin:0 0 8px}
+    .hv-row{border:1px solid #9cd9ff26;border-radius:14px;padding:10px;margin:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+    .hv-row label{display:block;font-size:.75rem;color:#bfe6ff}
+    .hv-row input{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid #9cd9ff4d;background:#080f1ecc;color:#fff;font-size:16px;margin-top:3px}
+    .hv-row .wide{grid-column:1/-1}
+    .hv-rowtop{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#9cd9ff;margin:-2px 0 2px}
+    .sb-ticket button.hv-x{width:auto!important;padding:2px 8px!important;background:none!important;border:0!important;color:#ff9b9b!important;box-shadow:none!important;font-size:.8rem}
+    .sb-ticket button.hv-add{width:100%!important;background:transparent!important;border:1px dashed #9cd9ff66!important;color:#9cd9ff!important;border-radius:12px!important;padding:10px!important;box-shadow:none!important}
+    .hv-soc{display:grid;gap:8px;margin:0 0 12px}
+    .hv-soc label{display:flex;align-items:center;gap:10px;padding:4px 8px 4px 4px;border-radius:14px;border:1px solid #9cd9ff33;background:#080f1ecc}
+    .hv-soc i{flex:0 0 34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:800 .78rem/1 system-ui;font-style:normal;color:#fff}
+    .hv-soc input{flex:1;min-width:0;border:0;background:transparent;color:#fff;font-size:16px;padding:10px 4px;outline:none}
+    .hv-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 18px}
+    .hv-chips>span{font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid #9cd9ff40;color:#d6ecff;background:#ffffff08}
+    .hv-chips>span b{color:#ffd477}
+    .hv-mic{display:block;width:148px;height:148px;margin:8px auto 10px;border-radius:50%;border:0;cursor:pointer;position:relative;
+      background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd477 35%,#e8a93a 70%,#9d5208);box-shadow:0 0 0 6px #ffd47722,0 20px 60px -12px #f0b23a}
+    .hv-mic svg{width:58px;height:58px}
+    .hv-mic::before,.hv-mic::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid #ff8a8a88;opacity:0}
+    .hv-mic.live::before{animation:hv-ring 1.6s ease-out infinite}.hv-mic.live::after{animation:hv-ring 1.6s .8s ease-out infinite}
+    @keyframes hv-ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+    .hv-mic.live{background:radial-gradient(circle at 35% 30%,#ffe2e2,#ff8a8a 40%,#d94545 80%)}
+    .hv-hint{text-align:center;color:#bfe6ff;margin:0 0 6px;font-weight:600}
+    .hv-ask{text-align:center;color:#ffd477;min-height:1.4em;margin:0 0 14px;font-size:.95rem;transition:opacity .4s}
+    .hv-said{min-height:110px;padding:14px;border-radius:16px;border:1px solid #9cd9ff33;background:#080f1ecc;color:#fff;font-size:16px;line-height:1.45;width:100%;box-sizing:border-box;font-family:inherit;resize:vertical}
+    .hv-said::placeholder{color:#9cd9ff88}
+    .hv-small{display:block;text-align:center;margin:10px auto 0;background:none;border:0;color:#9cd9ff;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:underline}
+    .hv-heard{display:grid;gap:0;margin:0 0 6px}
+    .hv-heard .sb-field input.hv-got{border-color:#ffd47799;box-shadow:0 0 0 1px #ffd47744 inset}
+    .hv-step{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:#9cd9ff;text-align:center;margin:0 0 6px}
+    .hv-h{font-family:"Latin Modern Display",Georgia,serif;font-size:clamp(1.6rem,6vw,2rem);text-align:center;margin:.1rem 0 .4rem;line-height:1.1}
+    .hv-sub{color:#d6ecff;text-align:center;margin:0 0 14px}
+    .hv-rec{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffd0d0;font-size:.9rem;min-height:1.3em}
+    .hv-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;animation:hv-blink 1s infinite}
+    @keyframes hv-blink{50%{opacity:.2}}
+    .hv-next{margin-top:14px}
+    .hv-done-list{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:10px;text-align:left}
+    .hv-done-list li{padding:12px 14px;border-radius:14px;background:#ffffff08;border:1px solid #9cd9ff26}
+    .hv-done-list b{color:#ffd477}
+  </style>
 </head>
 <body class="customer-journey host-page" data-theme="dark">
-  <a class="public-skip" href="#host-main">Skip to content</a>
   <div class="host-ambient" aria-hidden="true"></div>
   <main id="host-main" class="host-main" tabindex="-1">
     <header class="host-header">
@@ -35,24 +93,83 @@
     </header>
     <div class="sb-wrap">
       <div class="sb-hero">
-        <h1>Start hosting with <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></span></h1>
-        <p>No platform fees. Real promo. A community that shows up.</p>
+        <h1 id="heroH">Host with <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span></h1>
+        <p id="heroP">Tell us about your event, and we'll set up the rest with you.</p>
       </div>
+      <div class="hv-chips" id="perks"><span><b>0%</b> platform fees</span><span>A promo kit for you by 4Us</span><span>A spotlight on you by 4Us</span><span>Tickets or RSVPs</span></div>
+
       <div class="sb-ticket">
         <div class="sb-trim" aria-hidden="true">◇ ◆ ◇</div>
-        <div class="sb-gemwrap" aria-hidden="true"><svg class="sb-spin" viewBox="54 32 18 18"><defs><linearGradient id="g1" x2="1" y2="1"><stop stop-color="#fff5b5"/><stop offset=".25" stop-color="#ffda6b"/><stop offset=".53" stop-color="#edaa28"/><stop offset=".69" stop-color="#ffde73"/><stop offset="1" stop-color="#9d5208"/></linearGradient></defs><path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="url(#g1)" stroke="#ffe187" stroke-width=".42"/></svg></div>
-        <h2>Become a founding organizer.</h2>
-        <p class="sb-lead">Organizer tools are in early access. Tell us about your events and we'll set you up personally.</p>
-        <ul class="sb-perks">
-          <li><svg viewBox="54 32 18 18" aria-hidden="true"><path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="#ffd477"/></svg><span><b>0% platform fees.</b> Your ticket money goes straight to your own Stripe.</span></li>
-          <li><svg viewBox="54 32 18 18" aria-hidden="true"><path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="#ffd477"/></svg><span><b>Done-for-you promo kit.</b> We make your flyer posts and Stories.</span></li>
-          <li><svg viewBox="54 32 18 18" aria-hidden="true"><path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="#ffd477"/></svg><span><b>Community spotlight.</b> We feature you to the 4Us community and tag you.</span></li>
-          <li><svg viewBox="54 32 18 18" aria-hidden="true"><path d="M63 33 Q64.76 39.24 71 41 Q64.76 42.76 63 49 Q61.24 42.76 55 41 Q61.24 39.24 63 33Z" fill="#ffd477"/></svg><span><b>RSVPs or tickets.</b> Free, pull-up, or paid. Your call.</span></li>
-        </ul>
-        <a class="sb-go" href="mailto:info@4us.co?subject=Founding%20organizer&amp;body=Name%3A%20%0AEvent%20or%20brand%3A%20%0AInstagram%3A%20%0ACity%3A%20%0AWhat%20you%20host%3A%20">Apply as a founding organizer</a>
-        <a class="sb-ghost" href="/submit/">Or drop a single event in the Box</a>
+
+        <!-- 1 · talk it through, one question at a time -->
+        <section id="s1">
+          <h2 class="hv-h" id="s1h">Tell us about your event</h2>
+          <p class="hv-sub" id="s1sub">Answer out loud or type. A flyer helps us fill in the rest.</p>
+          <label class="sb-pick" id="flyerPick"><b>📸 Add your flyer</b><input id="flyer" type="file" accept="image/*" hidden></label>
+          <div class="sb-thumbs" id="thumbs"></div>
+          <div class="hv-bar"><i id="bar"></i></div>
+          <div class="hv-qcard">
+            <div class="hv-qtop"><span class="hv-qn" id="qn"></span></div>
+            <p class="hv-q" id="q"></p>
+            <p class="hv-qhint" id="qhint"></p>
+            <div class="hv-pref" id="choices" style="margin:10px 0 0;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))"></div>
+          </div>
+          <button class="hv-mic" id="mic" aria-label="Tap to answer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#211706" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#211706"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          </button>
+          <p class="hv-hint" id="micHint">Tap to answer</p>
+          <div class="hv-rec" id="rec"></div>
+          <textarea class="hv-said" id="ans" placeholder="Your answer shows up here. Fix anything, or just type."></textarea>
+          <div class="hv-nav"><button class="hv-skip" id="prev" type="button">Back</button><button class="sb-go" id="next" type="button">Next</button></div>
+          <details class="sb-more" id="typeIt" style="margin-top:14px">
+            <summary><div>Rather type it all out?<small>Open the full event setup</small></div><i>⌄</i></summary>
+          </details>
+          <div class="sb-msg" id="msg1" role="status"></div>
+        </section>
+
+        <!-- 2 · review + contact -->
+        <section id="s2" hidden>
+          <h2 class="hv-h" id="s2h">Here's your event</h2>
+          <p class="hv-sub" id="s2sub">Fix anything. Blanks are fine, your rep will fill them in with you.</p>
+          <div id="fields"></div>
+          <p class="hv-step" style="margin-top:8px">Your socials</p>
+          <p class="hv-told" style="text-align:center;margin-top:-2px">These go on your organizer page. Fill in any you use.</p>
+          <div class="hv-soc" id="socials">
+<label><i style="background:linear-gradient(135deg,#feda75,#d62976 50%,#4f5bd5)">IG</i><input data-soc="Instagram" placeholder="Instagram · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#111;border:1px solid #333">TT</i><input data-soc="TikTok" placeholder="TikTok · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#1877f2">f</i><input data-soc="Facebook" placeholder="Facebook · Page name or link" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#000;border:1px solid #333">X</i><input data-soc="X" placeholder="X · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#fffc00;color:#111">👻</i><input data-soc="Snapchat" placeholder="Snapchat · Username" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#ff0033">▶</i><input data-soc="YouTube" placeholder="YouTube · Channel link" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#9146ff">Tw</i><input data-soc="Twitch" placeholder="Twitch · Channel" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#2b4f8f">🌐</i><input data-soc="Website" placeholder="Website · yoursite.com" autocapitalize="off" maxlength="120"></label>
+          </div>
+          <p class="hv-step" style="margin-top:8px">How should we reach you?</p>
+          <div class="hv-pref" id="pref"><button class="hv-opt" data-v="Call" type="button">📞 Call</button><button class="hv-opt on" data-v="Text" type="button">💬 Text</button><button class="hv-opt" data-v="Email" type="button">✉️ Email</button></div>
+          <label class="sb-field"><span>Your name</span><input id="c_name" maxlength="60" autocomplete="name"></label>
+          <label class="sb-field"><span>Phone</span><input id="c_phone" type="tel" maxlength="40" autocomplete="tel"></label>
+          <label class="sb-field"><span>Email</span><input id="c_email" type="email" maxlength="120" autocomplete="email"></label>
+          <input class="sb-trap" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="sb-go" id="send" type="button">Send to 4Us</button>
+          <button class="hv-small" id="back" type="button">Back to the questions</button>
+          <div class="sb-msg" id="msg2" role="status"></div>
+        </section>
+
+        <!-- 3 · done -->
+        <section id="s3" class="sb-done" hidden>
+          <div class="sb-gemwrap"><svg class="sb-spin" viewBox="0 0 40 40"><defs><linearGradient id="hg" x2="1" y2="1"><stop stop-color="#fff5b5"/><stop offset=".5" stop-color="#edaa28"/><stop offset="1" stop-color="#9d5208"/></linearGradient></defs><path d="M20 2 Q23 17 38 20 Q23 23 20 38 Q17 23 2 20 Q17 17 20 2Z" fill="url(#hg)"/></svg></div>
+          <h2>You're in.</h2>
+          <p id="doneP">A 4Us rep will reach out within a day to finish your setup.</p>
+          <ul class="hv-done-list" id="doneList">
+            <li><b>Next:</b> we draft your event page from what you told us, so it's ready when we reach out.</li>
+            <li><b>Then:</b> we confirm the details, your tickets or RSVPs, and payouts straight to you.</li>
+            <li><b>After:</b> your promo kit, plus a spotlight on you by 4Us.</li>
+          </ul>
+          <a class="sb-ghost" href="https://explore.4us.co/">Back to Explore</a>
+          <a class="sb-ghost" href="/">Back to CUR8</a>
+        </section>
       </div>
-      <p class="sb-legal">Questions? <a href="mailto:info@4us.co">info@4us.co</a> · <a href="https://made.4us.co/terms/">Terms</a></p>
+      <p class="sb-legal">By sending you agree to our <a href="https://made.4us.co/terms/">Terms</a> · <a href="https://made.4us.co/privacy/">Privacy</a></p>
     </div>
   </main>
   <nav class="public-dock" aria-label="Main navigation">
@@ -61,5 +178,212 @@
     <a href="/" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="15" rx="2"/><path d="M8 3.5v4m8-4v4M4.5 10h15M12 12.5v5m-2.5-2.5h5"/></svg><span>Host</span></a>
     <a href="https://explore.4us.co/#get-app"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6.75" y="3" width="10.5" height="18" rx="2"/><path d="M11 17.75h2"/></svg><span>Get the app</span></a>
   </nav>
+
+<script>
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbycAmeoXoLQbf9zC4lv7hCwMNFWp4coS2ZkLdGxXdW1MgIKmqdFk7YbKsf6zFEKEazO/exec';
+const $ = id => document.getElementById(id);
+const CITY = new URLSearchParams(location.search).has('city');
+// Each question fills one field. Paid-only questions are skipped for free / RSVP events.
+const EVENT_Q = [
+  {k: 'entry',    q: 'Is it free, RSVP, or ticketed?', label: 'Free, RSVP, or ticketed', hint: 'Paid tickets, free with RSVP, or free to pull up', choices: ['Paid tickets', 'Free with RSVP', 'Free to pull up']},
+  {k: 'name',     q: "What's the name of your event?", label: 'Event name'},
+  {k: 'when',     q: 'What day is it, and what time does it start and end?', label: 'Date and time'},
+  {k: 'venue',    q: "What's the venue name and address?", label: 'Venue and address'},
+  {k: 'tiers',    q: 'What are your ticket tiers? Name, price, and how many of each.', label: 'Ticket tiers', hint: 'Like: General $30, 200 tickets. VIP $60, 50 tickets. Early bird $20.', paid: true},
+  {k: 'sales',    q: 'When should ticket sales start and end? Any early-bird window?', label: 'Sales open and close', paid: true},
+  {k: 'tables',   q: 'Any VIP tables or bottle service? How many, the minimum spend, and how many people per table?', label: 'VIP tables', hint: 'Like: 5 VIP tables, $400 minimum, 6 people each.', paid: true},
+  {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
+  {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18+', '21+']},
+  {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
+  {k: 'host',     q: "Who's hosting?", hint: 'Organizer name, brand, or crew', label: 'Host'}];
+const CITY_Q = [
+  {k: 'city', q: 'Which city are you in?', label: 'City'},
+  {k: 'community', q: 'What do you host, or what community do you bring together?', label: 'What you host'},
+  {k: 'often', q: 'How often do you or your crew throw events?', label: 'How often', choices: ['Weekly', 'A few a month', 'Monthly', 'A few a year']},
+  {k: 'size', q: 'About how many people come out?', label: 'Usual crowd', choices: ['Under 50', '50–150', '150–500', '500+']},
+  {k: 'missing', q: "What's missing in your city's scene right now?", label: "What's missing"},
+  {k: 'refer', q: 'Who else in your city should we talk to?', hint: 'Other organizers, venues, or leaders. Names or Instagrams.', label: 'Who else to talk to'},
+  {k: 'host', q: 'Who are you?', hint: 'Your name, brand, or organization', label: 'You'}];
+const Q = CITY ? CITY_Q : EVENT_Q;
+const A = {};
+let qi = 0;
+if (CITY) {
+  $('heroH').innerHTML = 'Bring <span class="cur8-brand" role="img" aria-label="4Us"><svg class="cur8-cursive-four" viewBox="0 0 66 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M63 9 C46 2 25 34 7 45 C2 48 2 48 9 45 C25 37 55 48 50 32 Q49 30 49 30"/><path stroke-width="3.2" d="M49 15 C44 24 29 39 23 57"/></svg><span aria-hidden="true">Us</span>&nbsp;to your city';
+  $('heroP').textContent = "4Us is coming to new cities. Tell us about yours, and the people who bring it together.";
+  $('s1h').textContent = 'Tell us about your city'; $('s1sub').textContent = 'Answer out loud or type.';
+  $('perks').hidden = true; $('flyerPick').hidden = true; $('typeIt').hidden = true;
+  $('s2h').textContent = "Here's your city"; $('doneP').textContent = "We'll reach out about bringing 4Us to your city."; $('doneList').hidden = true;
+}
+const isFree = () => /\bfree\b|\brsvp\b|pull up|walk/i.test(A.entry || '') && !/\bticket|\$|paid/i.test(A.entry || '');
+const visible = () => Q.filter(x => !(x.paid && isFree()));
+function showQ() {
+  const list = visible(); qi = Math.max(0, Math.min(qi, list.length - 1)); const x = list[qi];
+  $('qn').textContent = `Question ${qi + 1} of ${list.length}`; $('q').textContent = x.q; $('qhint').textContent = x.hint || '';
+  $('choices').innerHTML = (x.choices || []).map(c => `<button class="hv-opt${A[x.k] === c ? ' on' : ''}" type="button" data-v="${c}">${c === 'Free to pull up' ? 'Free to<br>pull up' : c}</button>`).join('');
+  $('choices').hidden = !x.choices;
+  $('choices').querySelectorAll('button').forEach(b => b.onclick = () => { $('ans').value = b.dataset.v; keep(); showQ(); });
+  $('ans').value = A[x.k] || ''; $('bar').style.width = (qi / list.length * 100) + '%';
+  $('prev').style.visibility = qi ? 'visible' : 'hidden';
+  $('next').textContent = qi === list.length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip');
+}
+$('ans').oninput = () => { $('next').textContent = qi === visible().length - 1 ? 'Review' : ($('ans').value ? 'Next' : 'Skip'); };
+function keep() { const x = visible()[qi]; if (x) A[x.k] = $('ans').value.trim(); }
+
+
+// ---- voice: live speech-to-text, plus one voice note of the whole thing ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, live = false, base = '', mediaRec = null, chunks = [], audioB64 = '', audioType = '', t0 = 0, timer = null, stream = null;
+function setLive(on) { live = on; $('mic').classList.toggle('live', on); $('micHint').textContent = on ? 'Listening…' : 'Tap to answer'; }
+function tick() { const s = Math.round((Date.now() - t0) / 1000); $('rec').innerHTML = live ? `<i class="hv-dot"></i> ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; }
+async function ensureNote() {
+  if (mediaRec) { if (mediaRec.state === 'paused') mediaRec.resume(); return true; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    chunks = []; mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    mediaRec.start(1000); return true;
+  } catch (e) { $('msg1').textContent = 'Your mic is blocked. You can type instead.'; return false; }
+}
+function finishNote() { return new Promise(res => {
+  if (!mediaRec) return res();
+  mediaRec.onstop = () => { stream && stream.getTracks().forEach(t => t.stop()); const b = new Blob(chunks, {type: mediaRec.mimeType || 'audio/webm'}); audioType = b.type;
+    const r = new FileReader(); r.onload = () => { audioB64 = r.result; res(); }; r.readAsDataURL(b); };
+  if (mediaRec.state !== 'inactive') mediaRec.stop(); else res();
+}); }
+// One speech session, reused. iPhones only allow one at a time, so a new answer waits for the old one to fully close.
+let srActive = false, heardAt = 0, quiet = null;
+function getRec() {
+  if (rec || !SR) return rec;
+  rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+  rec.onstart = () => { srActive = true; };
+  rec.onresult = e => { if (!live) return; let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $('ans').value = base + t; heardAt = Date.now(); $('ans').oninput(); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { $('msg1').textContent = 'Your mic is blocked. You can type instead.'; live && stopListening(); } };
+  rec.onend = () => { srActive = false; if (live) { base = $('ans').value ? $('ans').value.trim() + ' ' : ''; try { rec.start(); } catch (_) {} } };
+  return rec;
+}
+function stopListening() {
+  if (!live) return;
+  live = false; clearTimeout(quiet);
+  if (rec && srActive) { try { rec.abort(); } catch (_) {} }
+  mediaRec && mediaRec.state === 'recording' && mediaRec.pause();
+  clearInterval(timer); setLive(false); tick(); keep();
+}
+$('mic').onclick = async () => {
+  if (live) return stopListening();
+  $('msg1').textContent = '';
+  if (!(await ensureNote()) && !SR) return;
+  base = $('ans').value ? $('ans').value.trim() + ' ' : '';
+  t0 = Date.now(); heardAt = 0; timer = setInterval(tick, 500); setLive(true); tick();
+  const r = getRec();
+  if (r) { if (srActive) { try { r.abort(); } catch (_) {} } else { try { r.start(); } catch (_) {} } }   // onend restarts it when the old one closes
+  clearTimeout(quiet);
+  quiet = setTimeout(() => { if (live && !heardAt) $('msg1').textContent = "Not hearing anything yet. Check that your mic is allowed, or just type."; }, 5000);
+};
+$('next').onclick = () => { stopListening(); keep(); if (qi >= visible().length - 1) return review(); qi++; showQ(); };
+$('prev').onclick = () => { stopListening(); keep(); qi--; showQ(); };
+
+// ---- review: every answer in its own box ----
+const TIER_F = [['name', 'Tier name', 'General admission', 'wide'], ['price', 'Price ($)', '30'], ['qty', 'Quantity', '200'], ['early', 'Early-bird price ($)', 'optional'], ['earlyN', 'Early-bird tickets', 'optional']];
+const TABLE_F = [['name', 'Table name', 'VIP table', 'wide'], ['count', 'How many', '5'], ['min', 'Min spend ($)', '400'], ['deposit', 'Deposit ($)', 'optional'], ['people', 'Max people', '6']];
+const ROWS = {tiers: [], tables: []};
+const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+const NUMW = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,hundred:100};
+const KNOWN = [[/early ?bird/i, 'Early bird'], [/\bgeneral admission\b|\bgeneral\b|\bGA\b/i, 'General admission'], [/\bVIP\b/i, 'VIP'], [/\bpremium\b/i, 'Premium'],
+  [/\bregular\b/i, 'Regular'], [/\bstudent/i, 'Student'], [/\bgroup\b/i, 'Group'], [/2[ -]?for[ -]?1|two for one/i, '2-for-1'], [/\bcouples?\b/i, 'Couples']];
+function guessTiers(t) {
+  t = (t || '').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty)\b/gi, w => NUMW[w.toLowerCase()]).replace(/(\d)([a-z])/gi, '$1 $2');
+  const tiers = []; let early = null;
+  const parts = [];
+  for (const c of t.split(/\band then\b|\bthen\b|[,.;]|\band\b(?=[^$]*\$)/i)) {
+    if (/\$|\d+\s*dollars?/i.test(c) || !parts.length) parts.push(c); else parts[parts.length - 1] += ' ' + c;   // "General $30, 200 tickets" stays together
+  }
+  for (const seg of parts) {
+    const pm = seg.match(/\$\s?(\d+(?:\.\d\d)?)|(\d+(?:\.\d\d)?)\s*dollars?/i); if (!pm) continue;
+    const price = pm[1] || pm[2];
+    const known = KNOWN.find(([re]) => re.test(seg));
+    const rest = seg.replace(pm[0], ' ').replace(known ? known[0] : /$^/, ' ');
+    const qm = rest.match(/(\d+)\s*(?:tickets?|spots|of them|people)?/i);
+    let name = known ? known[1] : cap(rest.replace(/\d+/g, ' ').replace(/\b(let'?s|lets|do|we'?ll|will|have|want|another|tickets?|at|for|of|them|i|we|a|an|the|and|then|is|are|each|tier|price|priced)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || 'Tier';
+    if (known && known[1] === 'Early bird') { early = {price, n: qm ? qm[1] : ''}; continue; }
+    tiers.push({name, price, qty: qm ? qm[1] : '', early: '', earlyN: ''});
+  }
+  if (early) { if (tiers.length) { tiers[0].early = early.price; tiers[0].earlyN = early.n; } else tiers.push({name: 'Early bird', price: early.price, qty: early.n}); }
+  return tiers;
+}
+function guessTables(t) {
+  const m = (t || '').match(/(\d+)\s+([A-Za-z ]*?)tables?[^$\d]*\$?\s?(\d+)?(?:[^\d]*(\d+)\s*(?:people|guests|person))?/i);
+  return m ? [{name: cap((m[2] || '').trim() || 'VIP') + ' table', count: m[1], min: m[3] || '', deposit: '', people: m[4] || ''}] : [];
+}
+function rowsHTML(kind) {
+  const F = kind === 'tiers' ? TIER_F : TABLE_F;
+  return ROWS[kind].map((r, i) => `<div class="hv-row"><div class="hv-rowtop wide"><span>${kind === 'tiers' ? 'Tier' : 'Table'} ${i + 1}</span><button class="hv-x" type="button" data-i="${i}">Remove</button></div>` +
+    F.map(([k, l, ph, w]) => `<label class="${w || ''}">${l}<input data-i="${i}" data-f="${k}" value="${String(r[k] || '').replace(/"/g, '&quot;')}" placeholder="${ph}" ${k === 'name' ? '' : 'inputmode="decimal"'}></label>`).join('') + '</div>').join('') +
+    `<button class="hv-add" type="button">+ Add ${kind === 'tiers' ? 'tier' : 'table'}</button>`;
+}
+function block(kind, x) {
+  return `<div class="hv-block" id="blk-${kind}"><b>${x.label}</b>${A[x.k] ? `<p class="hv-told">You said: ${A[x.k].replace(/</g, '&lt;')}</p>` : ''}<div class="rows">${rowsHTML(kind)}</div></div>`;
+}
+function wireRows(kind) {
+  const el = $('blk-' + kind); if (!el) return;
+  const redo = () => { el.querySelector('.rows').innerHTML = rowsHTML(kind); wireRows(kind); };
+  el.querySelectorAll('input').forEach(t => t.oninput = () => { ROWS[kind][+t.dataset.i][t.dataset.f] = t.value; });
+  el.querySelectorAll('.hv-x').forEach(b => b.onclick = () => { ROWS[kind].splice(+b.dataset.i, 1); redo(); });
+  el.querySelector('.hv-add').onclick = () => { ROWS[kind].push({}); redo(); };
+}
+function rowsText(kind) {
+  return ROWS[kind].filter(r => Object.values(r).some(Boolean)).map(r => kind === 'tiers'
+    ? `${r.name || 'Tier'} · $${r.price || '?'} · ${r.qty || '?'} tickets${r.early ? ' · early bird $' + r.early + (r.earlyN ? ' for the first ' + r.earlyN : '') : ''}`
+    : `${r.count || '?'} × ${r.name || 'Table'} · min spend $${r.min || '?'}${r.deposit ? ' · deposit $' + r.deposit : ''} · up to ${r.people || '?'} people`).join('\n');
+}
+function review() {
+  stopListening(); keep();
+  if (!ROWS.tiers.length) ROWS.tiers = guessTiers(A.tiers); if (!ROWS.tiers.length) ROWS.tiers = [{}];
+  if (!ROWS.tables.length) ROWS.tables = guessTables(A.tables);
+  $('fields').innerHTML = visible().map(x => (x.k === 'tiers' || x.k === 'tables') ? block(x.k, x) : `<label class="sb-field"><span>${x.label}</span><textarea data-k="${x.k}" rows="${['about','tiers','tables','sales'].includes(x.k) ? 3 : ['venue','when','host','community','missing','first'].includes(x.k) ? 2 : 1}" maxlength="600" style="min-height:0">${(A[x.k] || '').replace(/</g, '&lt;')}</textarea></label>`).join('');
+  $('fields').querySelectorAll('textarea').forEach(t => t.oninput = () => { A[t.dataset.k] = t.value; });
+  wireRows('tiers'); wireRows('tables');
+  $('s1').hidden = true; $('s2').hidden = false; window.scrollTo({top: 0, behavior: 'smooth'});
+  finishNote();
+}
+$('typeIt').addEventListener('toggle', () => { if ($('typeIt').open) { $('typeIt').open = false; review(); } });
+$('back').onclick = () => { $('s2').hidden = true; $('s1').hidden = false; showQ(); };
+
+let pref = 'Text';
+$('pref').querySelectorAll('button').forEach(b => b.onclick = () => { pref = b.dataset.v; $('pref').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+
+let flyerB64 = '';
+$('flyer').onchange = () => {
+  const f = $('flyer').files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); flyerB64 = c.toDataURL('image/jpeg', .85); $('thumbs').innerHTML = `<img src="${flyerB64}" alt="">`; $('flyerPick').querySelector('b').textContent = '📸 Flyer added · tap to change'; };
+  img.src = URL.createObjectURL(f);
+};
+
+$('send').onclick = async () => {
+  const phone = $('c_phone').value.trim(), email = $('c_email').value.trim();
+  if (pref === 'Email' && !email) { $('msg2').textContent = 'Add your email so we can reach you there.'; return; }
+  if (pref !== 'Email' && !phone) { $('msg2').textContent = 'Add your phone number so we can reach you.'; return; }
+  $('send').disabled = true; $('send').textContent = 'Sending…'; $('msg2').textContent = '';
+  await finishNote();
+  const soc = [...document.querySelectorAll('#socials input')].filter(i => i.value.trim()).map(i => `${i.dataset.soc}: ${i.value.trim()}`);
+  const igIn = document.querySelector('#socials input[data-soc=Instagram]').value.trim();
+  const ig = (igIn.match(/@?([A-Za-z0-9._]{2,30})/) || [])[1] || (((A.host || '').match(/@([A-Za-z0-9._]{2,30})/) || [])[1] || '');
+  const said = visible().filter(x => A[x.k]).map(x => `${x.label}: ${A[x.k]}`).join('\n');
+  const out = Object.assign({}, A);
+  if (soc.length) out.host = (A.host ? A.host + '\n' : '') + 'Socials: ' + soc.join(' · ');
+  if (!isFree()) { const t = rowsText('tiers'), b = rowsText('tables');
+    out.tiers = t + (A.tiers ? (t ? '\n' : '') + 'They said: ' + A.tiers : '');
+    out.tables = b + (A.tables ? (b ? '\n' : '') + 'They said: ' + A.tables : ''); }
+  const body = Object.assign({action: 'host', type: CITY ? 'city' : 'event', website: $('website').value, contactPref: pref,
+    name: $('c_name').value, phone, email, instagram: ig, said, audio: audioB64, audioType, flyer: flyerB64, flyerType: flyerB64 ? 'image/jpeg' : ''}, {answers: out});
+  try {
+    const r = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify(body)}); const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Something went wrong');
+    $('doneP').textContent = (CITY ? "We'll reach out about bringing 4Us to your city" : 'A 4Us rep will reach out within a day to finish your setup') + ` by ${pref === 'Call' ? 'phone' : pref.toLowerCase()}.`;
+    $('s2').hidden = true; $('s3').hidden = false; $('perks').hidden = true; window.scrollTo({top: 0, behavior: 'smooth'});
+  } catch (e) { $('msg2').textContent = e.message + ' Please try again.'; }
+  $('send').disabled = false; $('send').textContent = 'Send to 4Us';
+};
+showQ();
+</script>
 </body>
 </html>
