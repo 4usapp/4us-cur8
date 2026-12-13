@@ -15,9 +15,10 @@
   <link rel="stylesheet" href="/cur8/page.css">
   <link rel="stylesheet" href="/cur8/sb.css">
   <style>
-    .sb-ticket button.hv-mic{display:block!important;margin:6px auto 8px!important;width:84px!important;height:84px!important;padding:0!important;border-radius:50%!important;
+    .sb-ticket button.hv-mic{display:block!important;margin:4px auto 4px!important;width:56px!important;height:56px!important;padding:0!important;border-radius:50%!important;
       background:linear-gradient(180deg,#ffe3a0,#f0b23a)!important;box-shadow:0 8px 22px -10px #f0b23a!important;border:0!important}
-    .sb-ticket button.hv-mic svg{width:34px!important;height:34px!important}
+    .sb-ticket button.hv-mic svg{width:24px!important;height:24px!important}
+    .hv-hint{font-size:.85rem!important;font-weight:500!important}
     .sb-ticket button.hv-mic.live{background:linear-gradient(180deg,#ffb3b3,#e55b5b)!important}
     .sb-ticket button.sb-go{background:linear-gradient(180deg,#ffd77a,#f0b23a)!important;color:#080f1e!important;border:0!important;border-radius:16px!important;width:100%!important;padding:16px!important;font-weight:800!important}
     .sb-ticket button.hv-small{background:none!important;border:0!important;box-shadow:none!important;color:#9cd9ff!important;width:auto!important;padding:6px!important;text-decoration:underline}
@@ -184,7 +185,7 @@ const EVENT_Q = [
   {k: 'sales',    q: 'When should ticket sales start and end? Any early-bird window?', label: 'Sales open and close', paid: true},
   {k: 'tables',   q: 'Any VIP tables or bottle service? How many, the minimum spend, and how many people per table?', label: 'VIP tables', hint: 'Like: 5 VIP tables, $400 minimum, 6 people each.', paid: true},
   {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
-  {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18 and up', '21 and up']},
+  {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18+', '21+']},
   {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
   {k: 'host',     q: "Who's hosting? Your name, brand, or crew.", label: 'Host'}];
 const CITY_Q = [
