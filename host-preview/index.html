@@ -43,6 +43,10 @@
     .hv-rowtop{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#9cd9ff;margin:-2px 0 2px}
     .sb-ticket button.hv-x{width:auto!important;padding:2px 8px!important;background:none!important;border:0!important;color:#ff9b9b!important;box-shadow:none!important;font-size:.8rem}
     .sb-ticket button.hv-add{width:100%!important;background:transparent!important;border:1px dashed #9cd9ff66!important;color:#9cd9ff!important;border-radius:12px!important;padding:10px!important;box-shadow:none!important}
+    .hv-soc{display:grid;gap:8px;margin:0 0 12px}
+    .hv-soc label{display:flex;align-items:center;gap:10px;padding:4px 8px 4px 4px;border-radius:14px;border:1px solid #9cd9ff33;background:#080f1ecc}
+    .hv-soc i{flex:0 0 34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:800 .78rem/1 system-ui;font-style:normal;color:#fff}
+    .hv-soc input{flex:1;min-width:0;border:0;background:transparent;color:#fff;font-size:16px;padding:10px 4px;outline:none}
     .hv-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 18px}
     .hv-chips>span{font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid #9cd9ff40;color:#d6ecff;background:#ffffff08}
     .hv-chips>span b{color:#ffd477}
@@ -120,6 +124,18 @@
           <h2 class="hv-h" id="s2h">Here's your event</h2>
           <p class="hv-sub" id="s2sub">Fix anything. Blanks are fine, your rep will fill them in with you.</p>
           <div id="fields"></div>
+          <p class="hv-step" style="margin-top:8px">Your socials</p>
+          <p class="hv-told" style="text-align:center;margin-top:-2px">These go on your organizer page. Fill in any you use.</p>
+          <div class="hv-soc" id="socials">
+<label><i style="background:linear-gradient(135deg,#feda75,#d62976 50%,#4f5bd5)">IG</i><input data-soc="Instagram" placeholder="Instagram · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#111;border:1px solid #333">TT</i><input data-soc="TikTok" placeholder="TikTok · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#1877f2">f</i><input data-soc="Facebook" placeholder="Facebook · Page name or link" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#000;border:1px solid #333">X</i><input data-soc="X" placeholder="X · @yourhandle" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#fffc00;color:#111">👻</i><input data-soc="Snapchat" placeholder="Snapchat · Username" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#ff0033">▶</i><input data-soc="YouTube" placeholder="YouTube · Channel link" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#9146ff">Tw</i><input data-soc="Twitch" placeholder="Twitch · Channel" autocapitalize="off" maxlength="120"></label>
+<label><i style="background:#2b4f8f">🌐</i><input data-soc="Website" placeholder="Website · yoursite.com" autocapitalize="off" maxlength="120"></label>
+          </div>
           <p class="hv-step" style="margin-top:8px">How should we reach you?</p>
           <div class="hv-pref" id="pref"><button class="hv-opt" data-v="Call" type="button">📞 Call</button><button class="hv-opt on" data-v="Text" type="button">💬 Text</button><button class="hv-opt" data-v="Email" type="button">✉️ Email</button></div>
           <label class="sb-field"><span>Your name</span><input id="c_name" maxlength="60" autocomplete="name"></label>
@@ -170,13 +186,13 @@ const EVENT_Q = [
   {k: 'capacity', q: 'About how many people can the venue hold?', label: 'Capacity'},
   {k: 'ages',     q: 'Who is it for?', label: 'Ages', choices: ['All ages', 'Family friendly', '18 and up', '21 and up']},
   {k: 'about',    q: 'Tell us the vibe: the music, the dress code, who it’s for.', label: 'The vibe'},
-  {k: 'host',     q: "Who's hosting, and what's your Instagram?", label: 'Host and Instagram'}];
+  {k: 'host',     q: "Who's hosting? Your name, brand, or crew.", label: 'Host'}];
 const CITY_Q = [
   {k: 'city', q: 'Which city are you in?', label: 'City'},
   {k: 'community', q: 'Who are your people there? What community do you bring together?', label: 'Your community'},
   {k: 'missing', q: "What's missing in your city's scene right now?", label: "What's missing"},
   {k: 'first', q: 'What would you host first with 4Us?', label: 'What you’d host first'},
-  {k: 'host', q: "What's your name, and what's your Instagram?", label: 'You and your Instagram'}];
+  {k: 'host', q: "Who are you? Your name, brand, or organization.", label: 'You'}];
 const Q = CITY ? CITY_Q : EVENT_Q;
 const A = {};
 let qi = 0;
@@ -305,9 +321,12 @@ $('send').onclick = async () => {
   if (pref !== 'Email' && !phone) { $('msg2').textContent = 'Add your phone number so we can reach you.'; return; }
   $('send').disabled = true; $('send').textContent = 'Sending…'; $('msg2').textContent = '';
   await finishNote();
-  const ig = ((A.host || '').match(/@([A-Za-z0-9._]{2,30})/) || [])[1] || '';
+  const soc = [...document.querySelectorAll('#socials input')].filter(i => i.value.trim()).map(i => `${i.dataset.soc}: ${i.value.trim()}`);
+  const igIn = document.querySelector('#socials input[data-soc=Instagram]').value.trim();
+  const ig = (igIn.match(/@?([A-Za-z0-9._]{2,30})/) || [])[1] || (((A.host || '').match(/@([A-Za-z0-9._]{2,30})/) || [])[1] || '');
   const said = visible().filter(x => A[x.k]).map(x => `${x.label}: ${A[x.k]}`).join('\n');
   const out = Object.assign({}, A);
+  if (soc.length) out.host = (A.host ? A.host + '\n' : '') + 'Socials: ' + soc.join(' · ');
   if (!isFree()) { const t = rowsText('tiers'), b = rowsText('tables');
     out.tiers = t + (A.tiers ? (t ? '\n' : '') + 'They said: ' + A.tiers : '');
     out.tables = b + (A.tables ? (b ? '\n' : '') + 'They said: ' + A.tables : ''); }
