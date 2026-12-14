@@ -23,6 +23,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Keep extracted Story songs between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.4us-beats
+          key: beats-${{ github.run_id }}
+          restore-keys: beats-
       - name: Build today's + tomorrow's posts, the next weekend roll call and coming-up post (test mode, nothing is posted)
         continue-on-error: true
         env:

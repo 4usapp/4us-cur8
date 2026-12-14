@@ -113,24 +113,53 @@ PLAY = '<svg viewBox="0 0 24 24" class="bi"><path fill="#89BDE2" d="M4 2.5 14.5 
 BEATS_URL = os.environ.get("BEATS_URL", "")   # Pi Bridge: lists/serves tracks from the "4Us Story Beats" Drive folder
 STORY_SECONDS = 6
 
+BEATS_CACHE = pathlib.Path(os.environ.get("BEATS_CACHE", os.path.expanduser("~/.4us-beats")))
+
 def load_beats(tmp):
-    """Downloads the royalty-free tracks Radha drops in the Story Beats folder. Returns local file paths."""
+    """Gets the songs Radha drops in the Story Beats folder: song files or screen recordings.
+    Big files come down in pieces; from a video only the sound is kept. Kept in a cache so each file is fetched once."""
+    import subprocess
     if not BEATS_URL:
         return []
+    sep = "&" if "?" in BEATS_URL else "?"
     try:
-        files = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beats=1")).get("files", [])
+        files = json.loads(get(BEATS_URL + sep + "beats=1")).get("files", [])
     except Exception as e:
         print("beats: list failed", e); return []
-    out = []
+    BEATS_CACHE.mkdir(parents=True, exist_ok=True)
+    out, seen = [], set()
     for f in files[:40]:
-        try:
-            r = json.loads(get(BEATS_URL + ("&" if "?" in BEATS_URL else "?") + "beat=" + urllib.parse.quote(f["id"]), timeout=90))
-            if r.get("ok"):
-                pth = pathlib.Path(tmp) / (re.sub(r"[^A-Za-z0-9._-]", "_", f["name"]) or f["id"])
-                pth.write_bytes(base64.b64decode(r["b64"]))
-                out.append(pth)
-        except Exception as e:
-            print("beats: skipped", f.get("name"), e)
+        key = (f.get("name"), f.get("size"))
+        if key in seen:                      # same recording dropped twice: use it once
+            continue
+        seen.add(key)
+        stem = re.sub(r"[^A-Za-z0-9._-]", "_", pathlib.Path(f.get("name") or f["id"]).stem)
+        done = BEATS_CACHE / f"{stem}-{f['id'][:8]}.m4a"
+        if not done.exists():
+            raw = pathlib.Path(tmp) / ("raw-" + f["id"])
+            try:
+                with raw.open("wb") as w:
+                    part = 0
+                    while True:
+                        r = json.loads(get(BEATS_URL + sep + "beat=" + urllib.parse.quote(f["id"]) + f"&part={part}", timeout=180))
+                        if not r.get("ok"):
+                            raise RuntimeError(r.get("error", "not ok"))
+                        w.write(base64.b64decode(r["b64"]))
+                        part += 1
+                        if not r.get("more"):
+                            break
+                res = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vn", "-ac", "2", "-ar", "44100",
+                                      "-c:a", "aac", "-b:a", "192k", str(done)], capture_output=True)
+                if res.returncode != 0 or not done.exists():
+                    done.unlink(missing_ok=True)
+                    raise RuntimeError("no sound found: " + res.stderr.decode()[-200:])
+                print("beats: ready", f.get("name"))
+            except Exception as e:
+                print("beats: skipped", f.get("name"), e)
+                continue
+            finally:
+                raw.unlink(missing_ok=True)
+        out.append(done)
     return sorted(out)
 
 def best_start(track, seconds=STORY_SECONDS):
