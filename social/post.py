@@ -8,7 +8,7 @@ Modes:
 Safety: nothing posts unless LIVE_POSTING=1. Each post is recorded in a "posted" marker on Instagram's
 side by checking our own recent media captions/timestamps, so a repeated run doesn't double-post.
 """
-import datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
+import pathlib, datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
 
 LA = zoneinfo.ZoneInfo("America/Los_Angeles")
 GRAPH = "https://graph.instagram.com/v23.0"
@@ -42,6 +42,8 @@ def wait_ready(cid, tries=40):
             raise SystemExit(f"media {cid} failed: {st}")
         time.sleep(6)
     raise SystemExit(f"media {cid} never finished")
+
+MIN_EVENTS = 5
 
 def manifest(day):
     with urllib.request.urlopen(f"{SITE}/{day}/manifest.json?t={int(time.time())}", timeout=30) as r:
@@ -177,6 +179,11 @@ def finish(mode, me):
     if mode in ("weekend", "ahead"):
         return post_extra(mode, day, me)
     man = manifest(day.isoformat())
+    # Radha 12/14: daily carousel + Stories paused while the look and logo are redone; and never post a day with fewer than 5 events
+    if (pathlib.Path(__file__).parent / "PAUSE_DAILY").exists():
+        print("Daily posts are paused (social/PAUSE_DAILY). Skipping", mode); return
+    if len(man.get("events", [])) < MIN_EVENTS:
+        print(f"Only {len(man.get('events', []))} events today (minimum {MIN_EVENTS}). Skipping", mode); return
     if not LIVE:
         print("LIVE_POSTING is off: would post", mode, "for", day)
         return
