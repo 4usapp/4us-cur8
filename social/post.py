@@ -177,6 +177,8 @@ def finish(mode, me):
     now = dt.datetime.now(LA)
     day = now.date()
     if mode in ("weekend", "ahead"):
+        if (pathlib.Path(__file__).parent / "PAUSE_DAILY").exists():
+            print("Paused (social/PAUSE_DAILY). Skipping", mode); return
         return post_extra(mode, day, me)
     man = manifest(day.isoformat())
     # Radha 12/14: daily carousel + Stories paused while the look and logo are redone; and never post a day with fewer than 5 events
