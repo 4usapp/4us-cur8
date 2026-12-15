@@ -323,6 +323,28 @@ def flyer(art, top, bottom, side=56):
             f"<div style=\"position:absolute;inset:-40px;background:url('{art}') center/cover;filter:blur(36px) brightness(.38) saturate(1.1)\"></div>"
             f"<img src='{art}' style='position:relative;display:block;width:100%;height:100%;object-fit:contain;border-radius:16px'></div>")
 
+def _key(t):
+    return re.sub(r"[^a-z0-9]", "", (t or "").lower())
+
+def dedupe(items):
+    """The same event sometimes comes in twice (two submissions, slightly different titles/times): keep the first."""
+    out = []
+    for it in items:
+        words = re.findall(r"[a-z0-9&]+", it["title"].lower())[:2]
+        dup = any(_key(o["venue"]) == _key(it["venue"]) and _key(it["venue"])
+                  and re.findall(r"[a-z0-9&]+", o["title"].lower())[:2] == words for o in out)
+        if dup:
+            print("same event twice, keeping one:", it["title"])
+        else:
+            out.append(it)
+    return out
+
+def look_fonts():
+    f = fonts()
+    return (f"@font-face{{font-family:A;src:url({f['Archivo-600.ttf']});font-weight:400 600}}"
+            f"@font-face{{font-family:A;src:url({f['Archivo-800.ttf']});font-weight:700 900}}"
+            f"@font-face{{font-family:P;src:url({uri(ASSETS / 'Pacifico-400.ttf', 'font/ttf')})}}")
+
 def render(day, out, events, handles):
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -356,6 +378,7 @@ def render(day, out, events, handles):
         items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]), "day": fmt_short(e["_start"].date()),
                       "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
                       "handle": handles.get(e.get("id", ""), ""), "art": art})
+    items = dedupe(items)
     man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
     with sync_playwright() as p:
         br = p.chromium.launch()
@@ -437,6 +460,37 @@ window.draw(0);
                                     "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out / f"{base}.mp4")], check=True)
             pg.close()
 
+        import looks
+        dayinfo = looks.Day(day, items, night)
+        LF = look_fonts()
+        def look_cover(part, parts, base):
+            name, body = looks.cover(dayinfo)
+            if parts > 1:
+                body = body.replace("<div id=\"in\"", f"<div style=\"position:absolute;right:12px;bottom:12px;z-index:5;background:{looks.GOLD};color:{looks.NAVY};border-radius:999px;padding:4px 9px;font:800 10px A,sans-serif\">Part {part} of {parts}</div><div id=\"in\"", 1)
+            man.setdefault("looks", {})["cover"] = name
+            pg = br.new_page(viewport={"width": W, "height": H})
+            pg.set_content(looks.page(LF, looks.W, looks.H, 4, body, motion=True), wait_until="load")
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)
+            if VIDEO:
+                import subprocess, tempfile
+                with tempfile.TemporaryDirectory() as td:
+                    for k in range(int(FPS * 6)):
+                        pg.evaluate(f"draw({k / FPS})")
+                        pg.screenshot(path=f"{td}/f{k:04d}.jpg", type="jpeg", quality=88)
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{td}/f%04d.jpg",
+                                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest",
+                                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out / f"{base}.mp4")], check=True)
+            pg.close()
+        def look_shot(body, name):
+            pg = br.new_page(viewport={"width": 1080, "height": 1920})
+            pg.set_content(looks.page(LF, looks.SW, looks.SH, 5, body), wait_until="load")
+            pg.wait_for_timeout(300)
+            pg.screenshot(path=str(out / name), type="jpeg", quality=92)
+            pg.close()
+            return name
+
         end = f"""
 <div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px'>
   <img class='logo' src='{logo}' style='width:360px'>
@@ -455,7 +509,10 @@ window.draw(0);
             chunk = items[start:start + size]
             start += size
             base = f"post{pi}-00-opener"
-            opener_video(pi, parts, [it["art"] for it in chunk[:9]], base)
+            if KIND == "today":
+                look_cover(pi, parts, base)
+            else:
+                opener_video(pi, parts, [it["art"] for it in chunk[:9]], base)
             post = {"part": pi, "of": parts, "slides": [base + ".jpg"], "cover": base + ".jpg", "events": []}
             man["carousel"].append(base + ".jpg")
 
@@ -479,9 +536,15 @@ window.draw(0);
                 name = shot(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(name)
             man["posts"].append(post)
         SW, SH = 1080, 1920
-        if VIDEO and (out / "post1-00-opener.mp4").exists():
-            man["stories"].append("post1-00-opener.mp4")     # animated orbit opens the day's Stories
-        for i, it in enumerate(items if KIND == "today" else [], 1):
+        if KIND == "today" and items:
+            oname, obody = looks.story_opener(dayinfo)
+            man.setdefault("looks", {})["story"] = oname
+            man["stories"].append(look_shot(obody, "story-00-open.jpg"))
+            for i in range(len(items)):
+                man["stories"].append(look_shot(looks.story_event(dayinfo, i), f"story-{i + 1:02d}.jpg"))
+        elif VIDEO and (out / "post1-00-opener.mp4").exists():
+            man["stories"].append("post1-00-opener.mp4")     # animated orbit opens the weekend / coming-up Story
+        for i, it in enumerate([], 1):
             tag = f"<div class='handle' style='font-size:40px;margin-top:12px'>{html.escape(it['handle'])}</div>" if it["handle"] else ""
             body = f"""
 <div style='position:absolute;top:84px;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center'>
@@ -536,7 +599,7 @@ window.draw(0);
         post["caption"] = "\n".join(lines)
     man["events"] = [{k: it[k] for k in ("id", "title", "day", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
-    man["story_tags"] = ([""] if man["stories"] and man["stories"][0].endswith("opener.mp4") else []) + ([it["handle"] for it in items] if KIND == "today" else [])
+    man["story_tags"] = ([""] if man["stories"] else []) + ([it["handle"] for it in items] if KIND == "today" else [])
     man["kind"] = KIND
     (out / "manifest.json").write_text(json.dumps(man, indent=1))
     def media(x):

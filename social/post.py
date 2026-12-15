@@ -43,7 +43,7 @@ def wait_ready(cid, tries=40):
         time.sleep(6)
     raise SystemExit(f"media {cid} never finished")
 
-MIN_EVENTS = 5
+MIN_EVENTS = 1   # Radha 12/15: post every day, even a one-event day (it gets its own one-event looks)
 
 def manifest(day):
     with urllib.request.urlopen(f"{SITE}/{day}/manifest.json?t={int(time.time())}", timeout=30) as r:
@@ -100,12 +100,14 @@ def post_story(day, man, me, hour):
     if slot < 0:
         print("too early for Stories"); return
     due = min(len(stories), (min(slot, slots - 1) + 1) * per)
+    # Running behind (late start, skipped runs): one Story per run, so they go out ~20 minutes apart instead of all at once.
+    due_now = due
     done = stories_posted_today(me, day)
     if done is None:
         return
     if done >= due:
         print(f"Stories up to date ({done} of {len(stories)})"); return
-    for idx in range(done, due):
+    for idx in range(done, min(due, done + (1 if due - done > per else per))):
         try:
             post_one_story(day, man, me, idx)
         except SystemExit as e:                     # one bad Story must not block the rest
@@ -181,7 +183,7 @@ def finish(mode, me):
             print("Paused (social/PAUSE_DAILY). Skipping", mode); return
         return post_extra(mode, day, me)
     man = manifest(day.isoformat())
-    # Radha 12/14: daily carousel + Stories paused while the look and logo are redone; and never post a day with fewer than 5 events
+    # Radha 12/15: new looks are in, daily carousel + Stories publish automatically (PAUSE_DAILY file pauses them again)
     if (pathlib.Path(__file__).parent / "PAUSE_DAILY").exists():
         print("Daily posts are paused (social/PAUSE_DAILY). Skipping", mode); return
     if len(man.get("events", [])) < MIN_EVENTS:
@@ -192,6 +194,8 @@ def finish(mode, me):
     if mode == "carousel":
         post_carousels(day, man, me["user_id"])
     elif mode == "story":
+        if now.hour >= 9:      # the 9 AM carousel run was missed or failed: post it before the Stories (it skips parts already up)
+            post_carousels(day, man, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
 
 def post_extra(kind, day, me):
