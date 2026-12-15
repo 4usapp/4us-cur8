@@ -33,8 +33,8 @@ def net(w, h, seed, n=22):
     for a in pts:
         near = sorted(range(n), key=lambda j: (a[0]-pts[j][0])**2+(a[1]-pts[j][1])**2)[1:3]
         for j in near:
-            lines.append(f'<line x1="{a[0]:.0f}" y1="{a[1]:.0f}" x2="{pts[j][0]:.0f}" y2="{pts[j][1]:.0f}" stroke="{ICE}" stroke-opacity="0.22" stroke-width="0.8"/>')
-    dots = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{2.2 if i%5==0 else 1.4}" fill="{GOLD if i%5==0 else ICE}" fill-opacity="{0.9 if i%5==0 else 0.55}"/>' for i, (x, y) in enumerate(pts))
+            lines.append(f'<line data-a="{pts.index(a)}" data-b="{j}" x1="{a[0]:.0f}" y1="{a[1]:.0f}" x2="{pts[j][0]:.0f}" y2="{pts[j][1]:.0f}" stroke="{ICE}" stroke-opacity="0.22" stroke-width="0.8"/>')
+    dots = "".join(f'<circle data-i="{i}" cx="{x:.0f}" cy="{y:.0f}" r="{2.2 if i%5==0 else 1.4}" fill="{GOLD if i%5==0 else ICE}" fill-opacity="{0.9 if i%5==0 else 0.55}"/>' for i, (x, y) in enumerate(pts))
     return f'<svg id="net" aria-hidden="true" width="{w}" height="{h}" style="position:absolute;inset:0" viewBox="0 0 {w} {h}">{"".join(lines)}{dots}</svg>'
 
 def frame(w, h, seed, inner, bg=None):
@@ -348,8 +348,14 @@ const step=Math.min(.22,2.2/Math.max(1,parts.length));
 window.draw=function(t){
   parts.forEach((e,i)=>{let p=Math.max(0,Math.min(1,(t-.2-i*step)/.45));p=1-Math.pow(1-p,3);
     e.style.opacity=p.toFixed(3);e.style.transform=`translateY(${((1-p)*18).toFixed(2)}px) ${e.dataset.t}`;});
-  const n=document.getElementById('net');n.style.transform=`translate(${(Math.sin(t*.7)*4).toFixed(2)}px,${(Math.cos(t*.5)*3).toFixed(2)}px) scale(${(1.03+Math.sin(t*.4)*.02).toFixed(3)})`;
+  // the living network: every dot drifts on its own slow loop, its lines follow, gold dots breathe
+  P.forEach((q,i)=>{const x=q.x+Math.sin(t*q.s+q.p)*q.r, y=q.y+Math.cos(t*q.s*.8+q.p)*q.r;q.c.setAttribute('cx',x.toFixed(1));q.c.setAttribute('cy',y.toFixed(1));q.cx=x;q.cy=y;
+    if(q.g)q.c.setAttribute('r',(2.2+Math.max(0,Math.sin(t*1.6+q.p))*1.2).toFixed(2));});
+  L.forEach(l=>{const a=P[l.a],b=P[l.b];l.e.setAttribute('x1',a.cx.toFixed(1));l.e.setAttribute('y1',a.cy.toFixed(1));l.e.setAttribute('x2',b.cx.toFixed(1));l.e.setAttribute('y2',b.cy.toFixed(1));
+    l.e.setAttribute('stroke-opacity',(.14+.14*(.5+.5*Math.sin(t*.9+l.a))).toFixed(3));});
 };
+const P=[...document.querySelectorAll('#net circle')].map((c,i)=>({c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),p:i*1.7,s:.5+(i%5)*.12,r:6+(i%4)*2,g:c.getAttribute('fill')==='#FFC65A'}));
+const L=[...document.querySelectorAll('#net line')].map(e=>({e,a:+e.dataset.a,b:+e.dataset.b}));
 window.draw(99);
 </script>"""
 

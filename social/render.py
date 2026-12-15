@@ -484,12 +484,23 @@ window.draw(0);
                                     "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out / f"{base}.mp4")], check=True)
             pg.close()
         def look_shot(body, name):
+            """A Story: the still (fallback) plus a video with the living network moving behind it."""
             pg = br.new_page(viewport={"width": 1080, "height": 1920})
-            pg.set_content(looks.page(LF, looks.SW, looks.SH, 5, body), wait_until="load")
+            pg.set_content(looks.page(LF, looks.SW, looks.SH, 5, body, motion=True), wait_until="load")
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(out / name), type="jpeg", quality=92)
+            if not VIDEO:
+                pg.close(); return name
+            import subprocess, tempfile
+            mp4 = name.replace(".jpg", "-live.mp4")
+            with tempfile.TemporaryDirectory() as td:
+                for k in range(int(FPS * STORY_SECONDS)):
+                    pg.evaluate(f"draw({k / FPS})")
+                    pg.screenshot(path=f"{td}/f{k:04d}.jpg", type="jpeg", quality=88)
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{td}/f%04d.jpg",
+                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an", str(out / mp4)], check=True)
             pg.close()
-            return name
+            return mp4
 
         end = f"""
 <div style='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px'>

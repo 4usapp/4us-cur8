@@ -113,7 +113,7 @@ def post_story(day, man, me, hour):
         except SystemExit as e:                     # one bad Story must not block the rest
             name = stories[idx]
             print("Story failed:", name, str(e)[:200])
-            still = name.replace("-music.mp4", ".jpg").replace("-story.mp4", ".jpg").replace(".mp4", ".jpg")
+            still = name.replace("-music.mp4", ".jpg").replace("-story.mp4", ".jpg").replace(".mp4", ".jpg").replace("-live.jpg", ".jpg")
             if still != name:
                 print("posting its still picture instead:", still)
                 man["stories"][idx] = still
