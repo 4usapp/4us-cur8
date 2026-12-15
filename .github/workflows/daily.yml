@@ -1,0 +1,48 @@
+name: Daily roll call + Stories (all day)
+# GitHub's timer runs late and skips turns, so instead of one short run every 20 minutes, one run starts in the
+# morning and stays on all day, posting on time by itself (three back-to-back jobs, each under GitHub's 6-hour cap).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/daily.yml"]
+  schedule:
+    - cron: "17 13,14 * * *"     # ~5-6 AM LA; even if GitHub starts it hours late it still covers the day
+permissions:
+  contents: read
+concurrency:
+  group: daily-runner
+  cancel-in-progress: false
+env:
+  IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+  LIVE_POSTING: ${{ vars.LIVE_POSTING }}
+  STORY_START_HOUR: "10"
+jobs:
+  morning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bash social/all-day.sh 340
+  afternoon:
+    needs: morning
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bash social/all-day.sh 340
+  evening:
+    needs: afternoon
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bash social/all-day.sh 340

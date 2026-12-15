@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Posts the day's roll call (from 9 AM) and Stories (10 AM to 8 PM) on time, checking every 10 minutes.
+# Stops after $1 minutes (GitHub's job limit) or at 9 PM LA. Safe to overlap: the robot never double-posts.
+LIMIT_MIN=${1:-340}; START=$(date +%s)
+cd "$(dirname "$0")/.."
+while :; do
+  H=$(TZ=America/Los_Angeles date +%-H)
+  [ "$H" -ge 21 ] && { echo "Day done."; exit 0; }
+  if [ "$H" -ge 9 ]; then
+    git pull -q --ff-only 2>/dev/null || true          # picks up a PAUSE_DAILY or fixes pushed during the day
+    echo "== $(TZ=America/Los_Angeles date '+%-I:%M %p')"
+    python social/post.py story || echo "this round failed, trying again next round"
+  fi
+  [ $(( ($(date +%s) - START) / 60 + 10 )) -ge "$LIMIT_MIN" ] && { echo "Handing over to the next part."; exit 0; }
+  sleep 600
+done

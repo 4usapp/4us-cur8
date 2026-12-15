@@ -6,9 +6,7 @@ on:
         description: "check, carousel, story, weekend, ahead, threads or threads-check"
         default: check
   schedule:
-    - cron: "11 16,17 * * *"           # carousel ~9:11 AM LA (runs at both PST/PDT hours; the script posts once)
-    - cron: "1,21,41 17-23 * * *"      # Stories: every 20 min ~10 AM to 4 PM LA (catches up if GitHub skips a run)
-    - cron: "1,21,41 0-4 * * *"        # ...and ~5 PM to 9 PM LA
+    # daily roll call + Stories now run from daily.yml (one all-day run that posts on time)
     - cron: "11 19,20 * * 4"           # Thursday ~12:11 PM LA: weekend roll call
     - cron: "11 19,20 * * 1"           # Monday ~12:11 PM LA: coming up (next 2 weeks)
     - cron: "23 18,19 * * *"           # ~11:23 AM LA: today's Threads post from the content calendar
