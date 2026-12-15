@@ -598,6 +598,9 @@ window.draw(0);
                 if name.endswith(".mp4"):
                     story_916(out / name, out / name.replace(".mp4", "-story.mp4"))
                     man["stories"][k] = name.replace(".mp4", "-story.mp4")
+    for f in out.glob("*-live.mp4"):          # silent working copies: the posted Stories are the -music / -story versions
+        if f.name not in man["stories"]:
+            f.unlink()
     byid = {it["id"]: it for it in items}
     for post in man["posts"]:
         head = head0 + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
