@@ -1,0 +1,137 @@
+{
+ "skip": [
+  8,
+  10,
+  13,
+  15,
+  21,
+  22,
+  35,
+  37,
+  43
+ ],
+ "39": {
+  "motif": "money"
+ },
+ "37b": {
+  "n": "37b",
+  "f": "REEL 9:16",
+  "l": "ticket",
+  "cat": "Let 4Us sell your tickets",
+  "h": "Lock in before the doors close.",
+  "s": "Your spot, saved in Pocket.",
+  "c": "Lock in",
+  "stamp": "LOCKED IN",
+  "stamp_sub": "See you inside",
+  "m": "Reworked: no 'sold out'. The ticket flips to Locked in with a gold ping."
+ },
+ "6": {
+  "stamp": "LOCKED IN",
+  "stamp_sub": "In your Pocket"
+ },
+ "16": {
+  "stamp": "NOMINATED",
+  "stamp_sub": "The Diamond List"
+ },
+ "28": {
+  "stamp": "YOURS",
+  "stamp_sub": "Your money. Your list."
+ },
+ "48": {
+  "stamp": "LIVE",
+  "stamp_sub": "You're on Explore"
+ },
+ "54": {
+  "stamp": "TABLE 8",
+  "stamp_sub": "Locked in"
+ },
+ "65": {
+  "stamp": "PRESENTER",
+  "stamp_sub": "Food week"
+ },
+ "75": {
+  "stamp": "FREE",
+  "stamp_sub": "Pull up"
+ },
+ "81": {
+  "stamp": "WINNER",
+  "stamp_sub": "Your night out"
+ },
+ "88": {
+  "stamp": "NYE",
+  "stamp_sub": "Locked in"
+ },
+ "27": {
+  "labels": [
+   "Tickets",
+   "RSVPs",
+   "Tables",
+   "Door scan",
+   "Payouts"
+  ]
+ },
+ "44": {
+  "labels": [
+   "Explore",
+   "Stories",
+   "Roll call",
+   "Your page",
+   "Search"
+  ]
+ },
+ "55": {
+  "labels": [
+   "Door",
+   "Bar",
+   "VIP",
+   "Floor",
+   "Stage"
+  ]
+ },
+ "61": {
+  "labels": [
+   "DJs",
+   "Fitness",
+   "Food",
+   "Culture",
+   "Wellness"
+  ]
+ },
+ "14": {
+  "labels": [
+   "Food",
+   "Wellness",
+   "Art",
+   "Music",
+   "Community"
+  ]
+ },
+ "20": {
+  "labels": [
+   "Week 1",
+   "Week 2",
+   "Week 3",
+   "Week 4",
+   "Week 5"
+  ]
+ },
+ "85": {
+  "labels": [
+   "NYE",
+   "Valentine's",
+   "BHM",
+   "Juneteenth",
+   "Summer"
+  ]
+ },
+ "19": {
+  "gold": [
+   "Us"
+  ]
+ },
+ "1": {
+  "gold": [
+   "community"
+  ]
+ }
+}
