@@ -198,8 +198,38 @@ def finish(mode, me):
             post_carousels(day, man, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
 
+REELS_SITE = os.environ.get("REELS_SITE", "https://cur8.4us.co/social/reels")
+
+def post_reel(day, me):
+    """Radha 12/15: on Thursdays the approved presenter video (social/reels/<date>/) goes out as a Reel
+    with its own cover and caption, and a collab invite to the presenter. It replaces the auto weekend carousel."""
+    d = pathlib.Path(__file__).parent / "reels" / str(day)
+    if not (d / "reel.json").exists():
+        return False
+    r = json.loads((d / "reel.json").read_text())
+    marker = r["caption"].split("\n")[1][:60]
+    if already_posted(marker, me):
+        print("reel already posted"); return True
+    params = dict(media_type="REELS", video_url=f"{REELS_SITE}/{day}/{r['video']}", caption=r["caption"], share_to_feed="true")
+    if r.get("cover"): params["cover_url"] = f"{REELS_SITE}/{day}/{r['cover']}"
+    if r.get("collaborators"): params["collaborators"] = json.dumps(r["collaborators"])
+    try:
+        c = api("POST", f"{me}/media", **params)
+    except SystemExit as e:              # a collab invite can be refused; the Reel still goes out without it
+        if "collaborators" not in params: raise
+        print("collab invite refused, posting without it:", e); params.pop("collaborators")
+        c = api("POST", f"{me}/media", **params)
+    wait_ready(c["id"], tries=80)
+    pub = api("POST", f"{me}/media_publish", creation_id=c["id"])
+    print("posted reel", pub.get("id"))
+    return True
+
 def post_extra(kind, day, me):
     """Weekend roll call (Thursdays) and Coming up (Mondays): carousel(s), then the animated cover as one Story."""
+    if kind == "weekend" and (pathlib.Path(__file__).parent / "reels" / str(day) / "reel.json").exists():
+        if not LIVE:
+            print("LIVE_POSTING is off: would post the presenter Reel for", day); return
+        post_reel(day, me["user_id"]); return
     folder = f"{day}-{kind}"
     man = manifest(folder)
     if not man.get("posts"):

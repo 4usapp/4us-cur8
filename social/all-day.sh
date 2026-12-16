@@ -10,6 +10,10 @@ while :; do
     git pull -q --ff-only 2>/dev/null || true          # picks up a PAUSE_DAILY or fixes pushed during the day
     echo "== $(TZ=America/Los_Angeles date '+%-I:%M %p')"
     python social/post.py story || echo "this round failed, trying again next round"
+    # Radha 12/15: Thursday noon = the presenter Reel (it never double-posts)
+    if [ "$(TZ=America/Los_Angeles date +%u)" = 4 ] && [ "$H" -ge 12 ] && [ -f "social/reels/$(TZ=America/Los_Angeles date +%F)/reel.json" ]; then
+      python social/post.py weekend || echo "reel round failed, trying again next round"
+    fi
   fi
   [ $(( ($(date +%s) - START) / 60 + 10 )) -ge "$LIMIT_MIN" ] && { echo "Handing over to the next part."; exit 0; }
   sleep 600
