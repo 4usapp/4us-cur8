@@ -228,6 +228,48 @@ def music_log():
     with MUSIC_LOG.open() as f:
         return list(csv.DictReader(f))
 
+# ---- Radha 12/15: songs with vocals stay in Stories; weekend roll calls / Hidden Gems use instrumentals (the presenter talks) ----
+MUSIC_TAGS = pathlib.Path(__file__).resolve().parent / "music-tags.json"
+
+def has_vocals(track, start=0.0):
+    """Listens to 30 s from the song's strongest part: real words heard = vocals. None if it can't tell."""
+    try:
+        from faster_whisper import WhisperModel
+    except Exception:
+        return None
+    global _WHISPER
+    try:
+        _WHISPER
+    except NameError:
+        _WHISPER = WhisperModel("tiny", device="cpu", compute_type="int8")
+    import subprocess, tempfile
+    with tempfile.NamedTemporaryFile(suffix=".wav") as w:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, start):.1f}", "-t", "30", "-i", str(track), "-ac", "1", "-ar", "16000", w.name], check=True)
+        segs, _ = _WHISPER.transcribe(w.name, vad_filter=True, beam_size=1, condition_on_previous_text=False)
+        words = sum(len(s.text.split()) for s in segs if s.no_speech_prob < 0.6 and s.avg_logprob > -1.0)
+    return words >= 8
+
+def song_tags(beats):
+    """{song file name: True (vocals) / False (instrumental)}, worked out once per song and kept in music-tags.json."""
+    try:
+        tags = json.loads(MUSIC_TAGS.read_text())
+    except Exception:
+        tags = {}
+    changed = False
+    for b in beats:
+        if b.name in tags:
+            continue
+        try:
+            v = has_vocals(b, best_start(b, 30))
+        except Exception as e:
+            print("vocals check failed", b.name, e); v = None
+        if v is not None:
+            tags[b.name] = v; changed = True
+            print("song:", b.name, "vocals" if v else "instrumental")
+    if changed:
+        MUSIC_TAGS.write_text(json.dumps(tags, indent=1, sort_keys=True))
+    return tags
+
 def plan_music(day, kind, names, beats):
     """Gives each Story the next slice of the playlist. Same date+post again (a rebuild) reuses what it got before."""
     log = music_log()
@@ -241,6 +283,13 @@ def plan_music(day, kind, names, beats):
     order = sorted(beats, key=lambda b: b.name.lower())
     lens = {b.name: media_seconds(b) for b in order}
     i, pos = 0, 0.0
+    if kind in BIG_POSTS:                # weekend roll call / Hidden Gems: instrumentals only (when the folder has any)
+        tags = song_tags(order)
+        inst = [b for b in order if tags.get(b.name) is False]
+        if inst:
+            order = inst
+        else:
+            print("WARN no instrumental songs found; using any song")
     if kind in BIG_POSTS:                # Radha 12/15: weekend roll call / Hidden Gems get a song no big post used in the last 4 weeks
         cut = (day - dt.timedelta(days=28)).isoformat()
         used = {r["song"] for r in log if r["post"] in BIG_LABELS and r["date"] >= cut}
