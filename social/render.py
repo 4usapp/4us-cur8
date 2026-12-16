@@ -219,6 +219,8 @@ def story_video(img, track, dst, start, length):
 # ---- music log: songs play straight through across Stories, and every use is written down ----
 MUSIC_LOG = pathlib.Path(__file__).resolve().parent / "music-log.csv"
 MUSIC_COLS = ["date", "post", "story", "song", "from_sec", "to_sec"]
+BIG_POSTS = ("weekend",)                                      # daily Stories and regular roll calls may reuse songs freely
+BIG_LABELS = ("Weekend roll call", "Presenter Reel")          # presenter Reels are logged by hand when made
 
 def music_log():
     if not MUSIC_LOG.exists():
@@ -239,6 +241,12 @@ def plan_music(day, kind, names, beats):
     order = sorted(beats, key=lambda b: b.name.lower())
     lens = {b.name: media_seconds(b) for b in order}
     i, pos = 0, 0.0
+    if kind in BIG_POSTS:                # Radha 12/15: weekend roll call / Hidden Gems get a song no big post used in the last 4 weeks
+        cut = (day - dt.timedelta(days=28)).isoformat()
+        used = {r["song"] for r in log if r["post"] in BIG_LABELS and r["date"] >= cut}
+        fresh = [b for b in order if b.name not in used]
+        if fresh:
+            order, log = fresh, []       # start the fresh song from its top (Story reuse is fine)
     if log:                              # pick up where the last Story left off
         last = log[-1]
         names_sorted = [b.name for b in order]
