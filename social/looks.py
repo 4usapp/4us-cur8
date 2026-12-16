@@ -252,7 +252,7 @@ SW, SH = 216, 384
 
 def s_top3(d):
     return f'''<div style="{pad}top:14px;left:14px">{LOGO(0.8)}</div><div style="{pad}top:48px;left:14px;font-weight:800;font-size:22px;line-height:1;white-space:nowrap">{d.When}'s top 3{D(7)}</div>
-{''.join(f'<div class="in" style="{pad}left:14px;right:14px;top:{110+i*82}px;display:flex;gap:8px;align-items:center"><span style="font-weight:800;font-size:38px;color:{GOLD};width:28px;flex:none">{3-i}</span>{d.fly(i, 64, 72, label=False)}<span style="font-size:11px;font-weight:700;line-height:1.2">{esc(short(d.items[i]["title"], 40))}<br><span style="color:{ICE};font-weight:600">{esc(d.items[i]["time"])}</span></span></div>' for i in range(3))}'''
+{''.join(f'<div class="in" style="{pad}left:10px;right:10px;top:{84+i*98}px;display:flex;gap:7px;align-items:center"><span style="font-weight:800;font-size:30px;color:{GOLD};width:20px;flex:none">{3-i}</span>{d.fly(i, 84, 92, label=False)}<span style="font-size:11px;font-weight:700;line-height:1.2">{esc(short(d.items[i]["title"], 40))}<br><span style="color:{ICE};font-weight:600">{esc(d.items[i]["time"])}</span></span></div>' for i in range(3))}'''
 
 def s_stack(d):
     k = min(3, d.n)
@@ -305,20 +305,21 @@ def s_ways(d):
 def s_doors(d):
     it = d.items[0]
     return f'''<div style="{pad}top:14px;left:14px">{LOGO(0.8)}</div>
-<div style="{pad}top:70px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:{ICE};letter-spacing:0.16em">{d.when.upper()} · DOORS AT</div>
-<div class="in" style="{pad}top:88px;left:0;right:0;text-align:center;font-family:monospace;font-weight:800;font-size:46px;color:{GOLD}">{esc(it["time"])}</div>
-<div class="in">{d.whole(0, 33, 160, 150, 160)}</div>
-<div style="{pad}bottom:18px;left:10px;right:10px;text-align:center;font-weight:800;font-size:14px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{esc(short(it["title"], 44))}{D(5)}</div>'''
+<div style="{pad}top:52px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:{ICE};letter-spacing:0.16em">{d.when.upper()} · DOORS AT</div>
+<div class="in" style="{pad}top:66px;left:0;right:0;text-align:center;font-family:monospace;font-weight:800;font-size:40px;color:{GOLD}">{esc(it["time"])}</div>
+<div class="in">{d.whole(0, 18, 146, 180, 196)}</div>
+<div style="{pad}bottom:10px;left:10px;right:10px;text-align:center;font-weight:800;font-size:13px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{esc(short(it["title"], 44))}{D(5)}</div>'''
 
 def s_grid(d):
     k = 4
     return f'''<div style="{pad}top:14px;left:14px">{LOGO(0.8)}</div><div style="{pad}top:44px;left:14px;font-weight:800;font-size:19px;white-space:nowrap">{d.When}'s lineup{D(6)}</div>
-<div style="{pad}top:98px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">{''.join(f'<div class="in" style="position:relative">{d.fly(i, 92, 120, label=False)}<span style="position:absolute;top:6px;left:6px;background:{GOLD};color:{NAVY};border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800">{esc(d.items[i]["time"])}</span></div>' for i in range(k))}</div>
+<div style="{pad}top:70px;left:8px;right:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px">{''.join(f'<div class="in" style="position:relative">{d.fly(i, 97, 140, label=False)}<span style="position:absolute;top:6px;left:6px;background:{GOLD};color:{NAVY};border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800">{esc(d.items[i]["time"])}</span></div>' for i in range(k))}</div>
 {f'<div style="{pad}bottom:20px;left:14px;font-size:11px;color:{ICE}">+{d.n - 4} more on 4Us</div>' if d.n > 4 else ''}'''
 
 # The day's opening Story rotates through these (the flyer + caption look is used for every event Story).
-STORIES = [("Top 3 countdown", s_top3, 3), ("Swipe stack", s_stack, 1), ("Map pins", s_pins, 3), ("Timeline", s_timeline, 2),
-           ("Poll sticker", s_poll, 3), ("Neighborhood spotlight", s_hood, 2), ("Three ways in", s_ways, 3),
+# Radha 12/15: flyer cards should be the biggest thing in Stories, so the text-led Timeline and Poll looks are left out.
+STORIES = [("Top 3 countdown", s_top3, 3), ("Swipe stack", s_stack, 1), ("Map pins", s_pins, 3),
+           ("Neighborhood spotlight", s_hood, 2), ("Three ways in", s_ways, 3),
            ("Doors countdown", s_doors, 1), ("Weekend preview grid", s_grid, 4)]
 
 def story_opener(d):
@@ -326,16 +327,16 @@ def story_opener(d):
     return name, frame(SW, SH, d.day.toordinal() + 50, fn(d))
 
 def story_event(d, i):
-    """Full flyer + caption (template #5): the flyer whole and as big as it goes, glass caption, way-in button."""
+    """Event Story: the flyer card is the hero (about three quarters of the screen); a slim glass strip under it."""
     it = d.items[i]
-    tag = f'<div style="font-size:10px;color:{GOLD};font-weight:800;margin-top:3px">{esc(it["handle"])}</div>' if it.get("handle") else ""
-    inner = f'''{d.whole(i, 10, 40, 196, 222)}
-<div style="{pad}top:12px;left:12px">{LOGO(0.8)}</div>
-<div style="{pad}top:16px;right:12px;font-size:9px;font-weight:800;letter-spacing:.14em;color:{ICE}">{d.when.upper()} · {d.short.upper()} {d.date.upper()}</div>
-<div class="in" style="{pad}left:12px;right:12px;bottom:18px;background:rgba(23,44,67,0.86);border:1px solid rgba(202,232,255,0.6);border-radius:12px;padding:10px">
-<div style="font-size:9px;color:{ICE};font-weight:700;letter-spacing:0.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(it["time"]).upper()} · {esc(short(it["venue"], 30)).upper()}</div>
-<div style="font-weight:800;font-size:14px;line-height:1.1;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{esc(short(it["title"], 54))}{D(5)}</div>{tag}
-<div style="margin-top:6px;display:inline-block;background:linear-gradient(180deg,#FFE7A8,#FFD477 55%,#E8A93A);color:#2A1A04;border-radius:999px;padding:4px 10px;font-size:10px;font-weight:800">{esc(it["way"])}</div></div>'''
+    tag = f'<span style="color:{GOLD};font-weight:800"> · {esc(it["handle"])}</span>' if it.get("handle") else ""
+    inner = f'''<div style="{pad}top:10px;left:10px">{LOGO(0.7)}</div>
+<div style="{pad}top:13px;right:10px;font-size:8px;font-weight:800;letter-spacing:.14em;color:{ICE}">{d.when.upper()} · {d.short.upper()} {d.date.upper()}</div>
+<div class="in" style="{pad}left:6px;top:32px;width:204px;height:272px;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 1px rgba(202,232,255,.45)">{d.whole(i, 0, 0, 204, 272)}</div>
+<div class="in" style="{pad}left:6px;right:6px;bottom:8px;height:66px;background:rgba(23,44,67,0.88);border:1px solid rgba(202,232,255,0.55);border-radius:12px;padding:7px 9px;display:flex;align-items:center;gap:8px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:11.5px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{esc(it["title"])}</div>
+<div style="font-size:8.5px;color:{ICE};font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(it["time"])} · {esc(it["venue"])}{tag}</div></div>
+<div style="flex:none;background:linear-gradient(180deg,#FFE7A8,#FFD477 55%,#E8A93A);color:#2A1A04;border-radius:999px;padding:5px 9px;font-size:9px;font-weight:800">{esc(it["way"])}</div></div>'''
     return frame(SW, SH, d.day.toordinal() + 100 + i, inner, NAVY)
 
 # Entrance motion for the cover video: pieces rise in one after another while the living network drifts.
