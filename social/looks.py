@@ -21,6 +21,11 @@ def LOGO(s=1):
             f'<span style="font-weight:800;font-size:{18*s}px;line-height:1;color:#fff">us</span>'
             f'<span aria-hidden="true" style="display:inline-block;width:{5*s}px;height:{5*s}px;background:{GOLD};transform:rotate(45deg);margin-left:{2*s}px"></span></span>')
 
+GLASS = ''   # the main logo (glass blue + yellow 4U), set by render.py; the cursive 4us is only the sub-logo
+
+def MAIN_LOGO(px=34):
+    return f'<img src="{GLASS}" style="height:{px}px;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.6))">' if GLASS else LOGO(0.8)
+
 def D(px):
     return f'<span aria-hidden="true" style="display:inline-block;width:{px}px;height:{px}px;background:{GOLD};transform:rotate(45deg);margin-left:{max(2,px//3)}px;vertical-align:{px//4}px"></span>'
 
@@ -349,57 +354,133 @@ def story_event(d, i):
 
 # ---------------- Moving collage (Radha 12/16): the first slide / first Story is ALWAYS a video montage of that
 # day's flyers only (repeats allowed). The motion style and the gem headline change every day; never "roll call". ----------------
-GEM_HEADS = ["{name}'s Hidden Gems", "Gem Spots · {name}", "{name} Gems", "Where the Gems Are · {name}", "{name}'s Gem Spots", "Hidden Gems · {name}"]
-COLLAGE_STYLES = ["columns", "rows", "tilted", "pulse"]
+GEM_HEADS = ["{name}'s Hidden Gems", 'Gem Spots · {name}', '{name} Gems', 'Where the Gems Are', "Today's Gems", '{name} Spotlight', 'Gems of the Day', 'The Gem List', "{name}'s Gem Drop", 'Hidden Gems · LA', 'Today in the Spotlight', 'Polished for {name}', 'Fresh Gems', "{name}'s Shine List", 'Gems Near You', 'The Daily Gem', '{name} Picks', 'Gems Worth the Drive', "Today's Spotlight", 'Gem Season', 'Shine Tonight', "{name}'s Treasure Map", 'The Gem Report', 'Pull Up, Gems Inside', "{name}'s Brightest", 'Spotlight · {name}', 'Gem Hunt · {name}', 'Rare Finds', "LA's Hidden Gems", '{name} Sparkle', 'Gems on the Map', "Today's Rare Finds", 'The Culture Gems', "{name}'s Gem Set", 'Mined for You', 'Certified Gems', 'Gems & Good Vibes', '{name} Night Gems', 'Hand-Picked Gems', 'The Gem Edit', "{name}'s Spotlight Set", 'Diamonds Out Tonight', 'Gems of the City', "Today's Gem Spots", 'Glow List · {name}', "{name}'s Hidden Picks", 'Gems, Not Basics', 'The Shine Sheet', 'Our Gem Picks', '{name} Gem Run', 'Gems Are Out', "Today's Treasures", 'The {name} Edit', 'Gems for the Culture', 'Spotlight Finds', "{name}'s Crown Jewels", 'Gem Night · {name}', 'Under the Spotlight', 'The Gem Lineup', "Gems You'll Love"]   # Radha 12/16: ~60 gem/spotlight lines, one per day, recycle every ~2 months
+COLLAGE_STYLES = ["columns", "quickcuts", "ring", "rows", "polaroids", "filmstrip", "spotlight", "tilted", "phone", "split", "pulse", "cascade"]
 
 def collage(d, w, h, head_px, seed=0):
-    k = d.day.toordinal() + seed
+    """Radha 12/16: the day's first slide/Story is ALWAYS a moving montage of that day's flyers only (repeats are fine).
+    12 very different templates rotate by date, so the grid never looks the same two days running."""
+    k = d.day.toordinal() + seed * 5
     style = COLLAGE_STYLES[k % len(COLLAGE_STYLES)]
-    head = GEM_HEADS[(k // len(COLLAGE_STYLES)) % len(GEM_HEADS)].format(name=d.name)
+    head = GEM_HEADS[(d.day.toordinal() + seed * 7) % len(GEM_HEADS)].format(name=d.name)
     gap = 5
-    def tile(i, tw, th, extra=""):
-        return (f'<div class="ctile" style="width:{tw:.1f}px;height:{th:.1f}px;flex:none;border-radius:9px;overflow:hidden;'
-                f'background:#17283D url(\'{d.art(i % d.n)}\') center/cover;box-shadow:0 6px 16px rgba(0,0,0,.45);{extra}"></div>')
-    if style in ("columns", "tilted"):
-        cols = 3 if style == "columns" else 4
-        ww = w if style == "columns" else w * 1.45
+    A = lambda i: d.art(i % d.n)
+    def tile(i, tw, th, extra="", cls="ctile"):
+        return (f'<div class="{cls}" style="width:{tw:.1f}px;height:{th:.1f}px;flex:none;border-radius:9px;overflow:hidden;'
+                f'background:#17283D url(\'{A(i)}\') center/cover;box-shadow:0 6px 16px rgba(0,0,0,.45);{extra}"></div>')
+    title_pos = "center"      # where the gem headline sits: center | top | bottom
+    js = ""
+    if style in ("columns", "tilted", "cascade"):
+        cols = {"columns": 3, "tilted": 4, "cascade": 2}[style]
+        ww = w * (1.45 if style == "tilted" else 1)
         tw = (ww - gap * (cols + 1)) / cols; th = tw * 1.25
         per = max(3, int(h * 1.4 // (th + gap)) + 2)
         lanes = "".join(
-            f'<div class="clane" data-axis="y" data-dir="{1 if c % 2 else -1}" data-loop="{per * (th + gap):.1f}" '
+            f'<div class="clane" data-axis="y" data-dir="{(1 if c % 2 else -1) if style != "cascade" else 1}" data-speed="{14 if style != "cascade" else 9 + c * 5}" data-loop="{per * (th + gap):.1f}" '
             f'style="{pad}left:{gap + c * (tw + gap):.1f}px;top:{-(th / 2 if c % 2 else 0):.1f}px;display:flex;flex-direction:column;gap:{gap}px">'
             f'{"".join(tile(c * 2 + j, tw, th) for j in range(per * 2))}</div>' for c in range(cols))
         wall = (f'<div style="{pad}left:{(w - ww) / 2:.1f}px;top:{-h * .2:.1f}px;width:{ww:.1f}px;height:{h * 1.4:.1f}px;'
                 f'{"transform:rotate(-9deg);" if style == "tilted" else ""}">{lanes}</div>')
+        if style == "cascade": title_pos = "bottom"
     elif style == "rows":
         rows = 3 if h < w * 1.4 else 5
         th = (h - gap * (rows + 1)) / rows; tw = th * .8
         per = max(3, int(w // (tw + gap)) + 2)
         wall = "".join(
-            f'<div class="clane" data-axis="x" data-dir="{1 if r % 2 else -1}" data-loop="{per * (tw + gap):.1f}" '
+            f'<div class="clane" data-axis="x" data-dir="{1 if r % 2 else -1}" data-speed="14" data-loop="{per * (tw + gap):.1f}" '
             f'style="{pad}top:{gap + r * (th + gap):.1f}px;left:{-(tw / 2 if r % 2 else 0):.1f}px;display:flex;gap:{gap}px">'
             f'{"".join(tile(r * 2 + j, tw, th) for j in range(per * 2))}</div>' for r in range(rows))
+    elif style == "filmstrip":
+        th = h * .42; tw = th * .8
+        per = max(3, int(w // (tw + 8)) + 2)
+        holes = "".join(f'<div style="width:7px;height:5px;border-radius:1px;background:rgba(255,255,255,.75);flex:none"></div>' for _ in range(60))
+        wall = (f'<div style="{pad}left:0;right:0;top:{(h - th) / 2 - 16:.1f}px;height:{th + 32:.1f}px;background:#05080f;box-shadow:0 0 30px rgba(0,0,0,.7);overflow:hidden">'
+                f'<div class="clane" data-axis="x" data-dir="-1" data-speed="22" data-loop="{60 * 12:.0f}" style="{pad}top:5px;left:0;display:flex;gap:5px">{holes}</div>'
+                f'<div class="clane" data-axis="x" data-dir="-1" data-speed="22" data-loop="{60 * 12:.0f}" style="{pad}bottom:5px;left:0;display:flex;gap:5px">{holes}</div>'
+                f'<div class="clane" data-axis="x" data-dir="-1" data-speed="22" data-loop="{per * (tw + 8):.1f}" style="{pad}top:16px;left:0;display:flex;gap:8px">'
+                f'{"".join(tile(j, tw, th, "border-radius:3px") for j in range(per * 2))}</div></div>'
+                f'<div style="{pad}inset:0;background:url(\'{A(0)}\') center/cover;filter:blur(18px) brightness(.35);z-index:-1"></div>')
+        title_pos = "top"
+    elif style == "quickcuts":
+        n = max(d.n, 4)
+        layers = "".join(f'<div class="ccut" style="{pad}inset:0;opacity:{1 if i == 0 else 0}">'
+                         f'<div style="{pad}inset:-20px;background:url(\'{A(i)}\') center/cover;filter:blur(16px) brightness(.4)"></div>'
+                         f'<div class="ckb" style="{pad}left:12%;right:12%;top:13%;bottom:22%;background:url(\'{A(i)}\') center/contain no-repeat"></div></div>' for i in range(n))
+        strip = "".join(tile(i, w / 6.6, w / 6.6 * 1.25, "border-radius:6px") for i in range(min(d.n, 6)))
+        wall = layers + f'<div style="{pad}left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:4px">{strip}</div>'
+        js = 'var C=document.querySelectorAll(".ccut");var i=Math.floor(t/0.7)%C.length;C.forEach(function(e,j){e.style.opacity=j===i?1:0;var kb=e.querySelector(".ckb");if(kb)kb.style.transform="scale("+(1+((t%0.7)/0.7)*.06).toFixed(3)+")";});'
+        title_pos = "top"
+    elif style == "ring":
+        n = min(max(d.n, 6), 10); tw = w * .26; th = tw * 1.25
+        cards = "".join(f'<div class="cring" data-i="{i}" data-n="{n}" style="{pad}left:{(w - tw) / 2:.1f}px;top:{(h - th) / 2:.1f}px">{tile(i, tw, th)}</div>' for i in range(n))
+        wall = f'<div style="{pad}inset:0;perspective:600px"><div style="{pad}inset:0;transform-style:preserve-3d">{cards}</div></div>'
+        js = ('document.querySelectorAll(".cring").forEach(function(e){var i=+e.dataset.i,n=+e.dataset.n,a=(i/n)*Math.PI*2+t*0.55;'
+              f'var x=Math.sin(a)*{w * .36:.1f},z=Math.cos(a)*{w * .3:.1f},y=Math.cos(a)*{h * .06:.1f};'
+              'e.style.transform="translate3d("+x.toFixed(1)+"px,"+y.toFixed(1)+"px,"+z.toFixed(1)+"px) rotateY("+(a*57.3).toFixed(1)+"deg)";e.style.zIndex=Math.round(z+500);e.style.opacity=(0.45+0.55*(z+'
+              f'{w * .3:.1f})/{w * .6:.1f}).toFixed(2);}});')
+        title_pos = "bottom"
+    elif style == "polaroids":
+        import random as _r
+        R = _r.Random(k); n = min(max(d.n, 6), 9); tw = w * .34; th = tw * 1.2
+        cards = "".join(
+            f'<div class="cpol" data-r="{R.uniform(-14, 14):.1f}" data-p="{i * .9:.1f}" style="{pad}left:{R.uniform(0, w - tw - 8):.1f}px;top:{R.uniform(0, h - th - 18):.1f}px;'
+            f'background:#fff;padding:5px 5px 16px;border-radius:3px;box-shadow:0 10px 22px rgba(0,0,0,.55)">{tile(i, tw - 10, th - 21, "border-radius:1px;box-shadow:none")}</div>' for i in range(n))
+        wall = cards
+        js = 'document.querySelectorAll(".cpol").forEach(function(e,i){var r=+e.dataset.r,p=+e.dataset.p;e.style.transform="rotate("+(r+Math.sin(t*1.1+p)*3).toFixed(2)+"deg) translateY("+(Math.cos(t*0.9+p)*4).toFixed(1)+"px)";});'
+    elif style == "spotlight":
+        cols = 3; rows = 3 if h < w * 1.4 else 5
+        tw = (w - gap * (cols + 1)) / cols; th = (h - gap * (rows + 1)) / rows
+        wall = (f'<div style="{pad}inset:{gap}px;display:grid;grid-template-columns:repeat({cols},1fr);gap:{gap}px">'
+                f'{"".join(tile(i, tw, th, "filter:brightness(.45) saturate(.6);transition:none", "cspot") for i in range(cols * rows))}</div>')
+        js = ('var S=document.querySelectorAll(".cspot");var i=Math.floor(t/0.6)%S.length;S.forEach(function(e,j){var on=j===i;'
+              'e.style.filter=on?"none":"brightness(.45) saturate(.6)";e.style.transform=on?"scale(1.12)":"none";e.style.zIndex=on?3:1;e.style.boxShadow=on?"0 0 0 2px #FFC65A,0 14px 30px rgba(0,0,0,.7)":"none";});')
+        title_pos = "bottom"
+    elif style == "phone":
+        pw = w * .58; ph = pw * 2.05
+        if ph > h * .9: ph = h * .9; pw = ph / 2.05
+        tw = pw - 16; th = tw * 1.25
+        cards = "".join(tile(i, tw, th, "border-radius:10px") for i in range(max(d.n, 4) * 2))
+        sl = "".join(tile(i + 1, w * .2, w * .25, "opacity:.55") for i in range(2))
+        sr = "".join(tile(i + 3, w * .2, w * .25, "opacity:.55") for i in range(2))
+        wall = (f'<div style="{pad}left:6px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around">{sl}</div>'
+                f'<div style="{pad}right:6px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around">{sr}</div>'
+                f'<div style="{pad}left:{(w - pw) / 2:.1f}px;top:{(h - ph) / 2:.1f}px;width:{pw:.1f}px;height:{ph:.1f}px;border-radius:24px;background:#05080f;border:3px solid #2a3a52;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.7)">'
+                f'<div style="{pad}left:50%;top:6px;width:34%;height:9px;transform:translateX(-50%);background:#000;border-radius:9px;z-index:3"></div>'
+                f'<div class="clane" data-axis="y" data-dir="-1" data-speed="16" data-loop="{max(d.n, 4) * (th + 8):.1f}" style="{pad}left:8px;top:22px;display:flex;flex-direction:column;gap:8px">{cards}</div></div>')
+        title_pos = "top"
+    elif style == "split":
+        n = max(d.n, 2)
+        L = "".join(f'<div class="csl" style="{pad}inset:0;opacity:{1 if i == 0 else 0};background:url(\'{A(i * 2)}\') center/cover"></div>' for i in range(n))
+        Rr = "".join(f'<div class="csr" style="{pad}inset:0;opacity:{1 if i == 0 else 0};background:url(\'{A(i * 2 + 1)}\') center/cover"></div>' for i in range(n))
+        wall = (f'<div style="{pad}left:0;top:0;bottom:0;width:{w / 2 - 2:.1f}px;overflow:hidden">{L}</div>'
+                f'<div style="{pad}right:0;top:0;bottom:0;width:{w / 2 - 2:.1f}px;overflow:hidden">{Rr}</div>'
+                f'<div style="{pad}left:{w / 2 - 2:.1f}px;top:0;bottom:0;width:4px;background:{GOLD}"></div>')
+        js = ('var a=document.querySelectorAll(".csl"),b=document.querySelectorAll(".csr");var i=Math.floor(t/0.9)%a.length,j=Math.floor((t+0.45)/0.9)%b.length;'
+              'a.forEach(function(e,q){e.style.opacity=q===i?1:0;e.style.transform="scale("+(1.04+0.04*Math.sin(t))+")";});b.forEach(function(e,q){e.style.opacity=q===j?1:0;});')
     else:  # pulse: a still grid where every flyer breathes in turn
         cols = 3; rows = 3 if h < w * 1.4 else 5
         tw = (w - gap * (cols + 1)) / cols; th = (h - gap * (rows + 1)) / rows
         wall = (f'<div style="{pad}inset:{gap}px;display:grid;grid-template-columns:repeat({cols},1fr);gap:{gap}px">'
-                f'{"".join(tile(i, tw, th, "background-size:cover") for i in range(cols * rows))}</div>')
+                f'{"".join(tile(i, tw, th, "", "cpulse") for i in range(cols * rows))}</div>')
+        js = ('document.querySelectorAll(".cpulse").forEach(function(e,i){var p=Math.max(0,Math.sin(t*2.2-i*.7));e.style.transform="scale("+(1+.07*p).toFixed(3)+")";e.style.zIndex=p>.6?2:1;'
+              'e.style.boxShadow=p>.6?"0 0 0 2px #FFC65A,0 10px 24px rgba(0,0,0,.6)":"0 6px 16px rgba(0,0,0,.45)";});')
+    lane_js = ('document.querySelectorAll(".clane").forEach(function(c){var L=+c.dataset.loop,dir=+c.dataset.dir,sp=+(c.dataset.speed||14),v=((t*sp)%L),o=(dir>0?(v-L):(-v)).toFixed(2);'
+               'c.style.transform=c.dataset.axis==="x"?"translateX("+o+"px)":"translateY("+o+"px)";});')
+    pos = {"center": "top:50%;transform:translate(-50%,-50%)", "top": "top:13%;transform:translateX(-50%)", "bottom": "bottom:9%;transform:translateX(-50%)"}[title_pos]
+    shade = {"center": "radial-gradient(70% 45% at 50% 50%,rgba(8,15,30,.78),rgba(8,15,30,.15) 70%)",
+             "top": "linear-gradient(180deg,rgba(8,15,30,.85),rgba(8,15,30,0) 38%)",
+             "bottom": "linear-gradient(0deg,rgba(8,15,30,.88),rgba(8,15,30,0) 38%)"}[title_pos]
     return (f'<div style="{pad}inset:0;overflow:hidden">{wall}</div>'
-            f'<div style="{pad}inset:0;background:radial-gradient(70% 45% at 50% 50%,rgba(8,15,30,.78),rgba(8,15,30,.15) 70%)"></div>'
+            f'<div style="{pad}inset:0;background:{shade};pointer-events:none"></div>'
             f'<div style="{pad}left:0;right:0;top:0;height:{h * .16:.0f}px;background:linear-gradient(180deg,rgba(8,15,30,.85),rgba(8,15,30,0))"></div>'
-            f'<div style="{pad}top:12px;left:12px">{LOGO(0.8)}</div>'
-            f'<div style="{pad}top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap">'
+            f'<div style="{pad}top:10px;left:12px;z-index:900">{MAIN_LOGO(round(h * .1))}</div>'
+            f'<div style="{pad}left:50%;{pos};text-align:center;white-space:nowrap;z-index:900">'
             f'<div style="display:inline-block;background:{GOLD};color:{NAVY};border-radius:999px;padding:9px 16px;font-weight:800;font-size:{head_px}px;box-shadow:0 10px 26px rgba(0,0,0,.55)">{esc(head)}</div>'
-            f'<div style="margin-top:8px;font-weight:800;font-size:{head_px * .8:.0f}px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)">{esc(d.date)} · {d.n} {"events" if d.n != 1 else "event"}{D(7)}</div></div>'
-            '<script>window.EXTRA=function(t){'
-            'document.querySelectorAll(".clane").forEach(function(c){var L=+c.dataset.loop,dir=+c.dataset.dir,v=((t*14)%L),o=(dir>0?(v-L):(-v)).toFixed(2);'
-            'c.style.transform=c.dataset.axis==="x"?"translateX("+o+"px)":"translateY("+o+"px)";});'
-            'var ps=document.querySelectorAll(".ctile");if(!document.querySelector(".clane"))ps.forEach(function(e,i){'
-            'var p=Math.max(0,Math.sin(t*2.2-i*.7));e.style.transform="scale("+(1+.07*p).toFixed(3)+")";e.style.zIndex=p>.6?2:1;'
-            'e.style.boxShadow=p>.6?"0 0 0 2px #FFC65A,0 10px 24px rgba(0,0,0,.6)":"0 6px 16px rgba(0,0,0,.45)";});};</script>')
+            f'<div style="margin-top:8px;font-weight:800;font-size:{head_px * .8:.0f}px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)">{esc(d.date)} · {getattr(d, "n_all", d.n)} {"events" if getattr(d, "n_all", d.n) != 1 else "event"}{D(7)}</div></div>'
+            '<script>window.EXTRA=function(t){' + lane_js + js + '};</script>')
 
-def cover_collage(d):
-    return "Moving collage", frame(W, H, d.day.toordinal(), collage(d, W, H, 15), NAVY)
+def cover_collage(d, part=1):
+    return "Moving collage", frame(W, H, d.day.toordinal(), collage(d, W, H, 15, seed=(part - 1) * 2), NAVY)
 
 def story_collage(d):
     return "Moving collage", frame(SW, SH, d.day.toordinal() + 50, collage(d, SW, SH, 13, seed=1), NAVY)

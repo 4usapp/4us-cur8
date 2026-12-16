@@ -54,6 +54,22 @@ def already_posted(marker, me):
     media = api("GET", f"{me}/media", fields="caption,timestamp", limit="15").get("data", [])
     return any(marker in (m.get("caption") or "") for m in media)
 
+APPROVE_URL = os.environ.get("APPROVE_URL", "https://script.google.com/macros/s/AKfycbzuC9xOXTgU1VC-r_2gywqym7rI1M189WLcGsRrhyF980_gMJ1RvA_Ar_MdHSawdqFY/exec")
+FALLBACK_HOUR = int(os.environ.get("CAROUSEL_FALLBACK_HOUR", "14"))
+
+def carousel_ok(day, now):
+    """Radha 12/16: the day's carousel posts once she taps Approve in the hub; with no tap it posts at 2 PM as built."""
+    if now.hour >= FALLBACK_HOUR:
+        return True
+    try:
+        with urllib.request.urlopen(f"{APPROVE_URL}?a=postok&d={day.isoformat()}&t={int(time.time())}", timeout=30) as r:
+            ok = bool(json.loads(r.read().decode()).get("approved"))
+    except Exception as e:
+        print("could not check approval:", str(e)[:120]); ok = False
+    if not ok:
+        print(f"carousel waiting for approval (posts by itself at {FALLBACK_HOUR}:00)")
+    return ok
+
 def post_carousels(day, man, me, folder=None):
     folder = folder or str(day)
     posted = 0
@@ -192,9 +208,10 @@ def finish(mode, me):
         print("LIVE_POSTING is off: would post", mode, "for", day)
         return
     if mode == "carousel":
-        post_carousels(day, man, me["user_id"])
+        if carousel_ok(day, now):
+            post_carousels(day, man, me["user_id"])
     elif mode == "story":
-        if now.hour >= 9:      # the 9 AM carousel run was missed or failed: post it before the Stories (it skips parts already up)
+        if now.hour >= 9 and carousel_ok(day, now):   # Radha 12/16: carousel waits for her Approve in the hub, or goes out at 2 PM as built
             post_carousels(day, man, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
 

@@ -433,6 +433,19 @@ def look_fonts():
             f"@font-face{{font-family:A;src:url({f['Archivo-800.ttf']});font-weight:700 900}}"
             f"@font-face{{font-family:P;src:url({uri(ASSETS / 'Pacifico-400.ttf', 'font/ttf')})}}")
 
+def logo_only(art_uri):
+    """Radha 12/16: a 'flyer' that is really a site logo (e.g. the Eventbrite wordmark on white) stays out of the montage."""
+    try:
+        import base64, io
+        from PIL import Image, ImageStat
+        raw = base64.b64decode(art_uri.split(",", 1)[1])
+        im = Image.open(io.BytesIO(raw)).convert("L").resize((64, 64))
+        px = list(im.getdata())
+        white = sum(1 for v in px if v > 225) / len(px)
+        return white > 0.55 or ImageStat.Stat(im).stddev[0] < 18
+    except Exception:
+        return False
+
 def render(day, out, events, handles):
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -477,6 +490,39 @@ def render(day, out, events, handles):
             pg.screenshot(path=str(out / name), type="jpeg", quality=92)
             pg.close()
             return name
+        def net_end(w, h, body, name):
+            """Radha 12/16: the closing slide gets the living network moving behind it (a video; the still is kept as fallback)."""
+            shot(w, h, body, name)
+            if not VIDEO:
+                return name
+            import subprocess, tempfile
+            uw, sc = (270, 4) if h < 1600 else (216, 5)
+            uh = round(h / sc)
+            netsvg = looks.net(uw, uh, day.toordinal() + 777, n=26)
+            layer = (f"<div style='position:absolute;left:0;top:0;width:{uw}px;height:{uh}px;transform:scale({sc});transform-origin:0 0;z-index:0'>{netsvg}</div>"
+                     "<script>const P=[...document.querySelectorAll('#net circle')].map((c,i)=>({c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),p:i*1.7,s:.5+(i%5)*.12,r:6+(i%4)*2,g:c.getAttribute('fill')==='#FFC65A'}));"
+                     "const L=[...document.querySelectorAll('#net line')].map(e=>({e,a:+e.dataset.a,b:+e.dataset.b}));"
+                     "window.draw=function(t){P.forEach(q=>{const x=q.x+Math.sin(t*q.s+q.p)*q.r,y=q.y+Math.cos(t*q.s*.8+q.p)*q.r;q.c.setAttribute('cx',x.toFixed(1));q.c.setAttribute('cy',y.toFixed(1));q.cx=x;q.cy=y;"
+                     "if(q.g)q.c.setAttribute('r',(2.2+Math.max(0,Math.sin(t*1.6+q.p))*1.2).toFixed(2));});"
+                     "L.forEach(l=>{const a=P[l.a],b=P[l.b];l.e.setAttribute('x1',a.cx.toFixed(1));l.e.setAttribute('y1',a.cy.toFixed(1));l.e.setAttribute('x2',b.cx.toFixed(1));l.e.setAttribute('y2',b.cy.toFixed(1));"
+                     "l.e.setAttribute('stroke-opacity',(.18+.16*(.5+.5*Math.sin(t*.9+l.a))).toFixed(3));});};</script>")
+            pg = br.new_page(viewport={"width": w, "height": h})
+            pg.set_content(doc(w, h, day, layer + f"<div style='position:absolute;inset:0;z-index:1'>{body}</div>"), wait_until="load")
+            pg.wait_for_timeout(300)
+            mp4 = name.replace(".jpg", "-live.mp4")
+            try:
+                with tempfile.TemporaryDirectory() as td:
+                    for k in range(int(FPS * STORY_SECONDS)):
+                        pg.evaluate(f"draw({k / FPS})")
+                        pg.screenshot(path=f"{td}/f{k:04d}.jpg", type="jpeg", quality=88)
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{td}/f%04d.jpg",
+                                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest",
+                                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out / mp4)], check=True)
+            except Exception as err:
+                print("closing slide video failed, using the still:", err); pg.close(); return name
+            pg.close()
+            return mp4
         W, H = 1080, 1350
         n = len(items)
         night = sum(1 for e in events if e['_start'].hour >= 17) >= max(1, len(events) / 2)
@@ -549,10 +595,13 @@ window.draw(0);
             pg.close()
 
         import looks
+        looks.GLASS = logo   # Radha 12/16: glass 4U = the real logo on the montage
         dayinfo = looks.Day(day, items, night)
+        montage = [it for it in items if not logo_only(it["art"])] or items
+        monday = looks.Day(day, montage, night); monday.n_all = len(items)
         LF = look_fonts()
         def look_cover(part, parts, base):
-            name, body = looks.cover_collage(dayinfo)   # Radha 12/16: first slide = moving collage of all the day's flyers
+            name, body = looks.cover_collage(monday, part)   # Radha 12/16: first slide = moving collage of all the day's flyers
             if parts > 1:
                 body = body.replace("<div id=\"in\"", f"<div style=\"position:absolute;right:12px;bottom:12px;z-index:5;background:{looks.GOLD};color:{looks.NAVY};border-radius:999px;padding:4px 9px;font:800 10px A,sans-serif\">Part {part} of {parts}</div><div id=\"in\"", 1)
             man.setdefault("looks", {})["cover"] = name
@@ -633,11 +682,11 @@ window.draw(0);
   </div>"""
               name = shot(W, H, body, f"post{pi}-{i:02d}.jpg"); post["slides"].append(name); post["events"].append(it["id"]); man["carousel"].append(name)
             if pi == parts:
-                name = shot(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(name)
+                name = net_end(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(f"post{pi}-99-end.jpg")
             man["posts"].append(post)
         SW, SH = 1080, 1920
         if KIND == "today" and items:
-            oname, obody = looks.story_collage(dayinfo)   # Radha 12/16: first Story = moving collage too
+            oname, obody = looks.story_collage(monday)   # Radha 12/16: first Story = moving collage too
             man.setdefault("looks", {})["story"] = oname
             man["stories"].append(look_shot(obody, "story-00-open.jpg"))
             for i in range(len(items)):
@@ -668,7 +717,7 @@ window.draw(0);
     <div class='glass badge' style='font-size:36px'>{PLAY}<div><small>Get it on</small>Google Play</div></div>
   </div>
 </div>"""
-            man["stories"].append(shot(SW, SH, end_s, "story-99-end.jpg"))
+            man["stories"].append(net_end(SW, SH, end_s, "story-99-end.jpg"))
         br.close()
     with tempfile.TemporaryDirectory() as td:
         beats = load_beats(td) if VIDEO else []
@@ -688,7 +737,7 @@ window.draw(0);
                     story_916(out / name, out / name.replace(".mp4", "-story.mp4"))
                     man["stories"][k] = name.replace(".mp4", "-story.mp4")
     for f in out.glob("*-live.mp4"):          # silent working copies: the posted Stories are the -music / -story versions
-        if f.name not in man["stories"]:
+        if f.name not in man["stories"] and not any(f.name in p.get("slides", []) for p in man.get("posts", [])):
             f.unlink()
     byid = {it["id"]: it for it in items}
     for post in man["posts"]:
