@@ -58,6 +58,8 @@ APPROVE_URL = os.environ.get("APPROVE_URL", "https://script.google.com/macros/s/
 FALLBACK_HOUR = int(os.environ.get("CAROUSEL_FALLBACK_HOUR", "14"))
 
 def carousel_ok(day, now):
+    if (pathlib.Path(__file__).parent / f"CAROUSEL_HOLD_{day}").exists():   # held while a rebuilt carousel is checked
+        print("carousel held for", day); return False
     """Radha 12/16: the day's carousel posts once she taps Approve in the hub; with no tap it posts at 2 PM as built."""
     if now.hour >= FALLBACK_HOUR:
         return True
@@ -109,6 +111,8 @@ def stories_posted_today(me, day):
     return n
 
 def post_story(day, man, me, hour):
+    if (pathlib.Path(__file__).parent / f"STORIES_HOLD_{day}").exists():   # Radha 12/16: today's Stories stay as they are
+        print("Stories held for", day); return
     stories = man.get("stories", [])
     slots = STORY_END_HOUR - STORY_START_HOUR + 1
     per = max(1, -(-len(stories) // slots))          # busy days: a few Stories per hour so all fit
