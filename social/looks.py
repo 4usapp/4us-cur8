@@ -1,4 +1,4 @@
-"""4Us daily looks (Radha's picks, Dec 15): 16 roll call covers and 10 Story templates, filled with the day's real events.
+"""4Us daily looks (Radha's picks, Dec 15; "roll call" retired 12/16 -> Hidden Gems / gem spots): 16 covers and 10 Story templates, filled with the day's real events.
 
 Each look is drawn at its design size (cover 270x338, Story 216x384) and scaled up 4x / 5x by the browser, so the
 posts match the approved board exactly. One cover and one Story look per day, rotating; looks that need more events
@@ -78,7 +78,7 @@ def day_split(name):
     up = name.upper()
     return (up[:-3], "DAY") if up.endswith("DAY") else (up, "")
 
-# ---------------- 16 roll call covers (270x338) ----------------
+# ---------------- 16 covers (270x338) ----------------
 W, H = 270, 338
 
 def c_stack(d):
@@ -94,7 +94,7 @@ def c_mosaic(d):
     k = 9 if d.n >= 9 else 6 if d.n >= 6 else 4
     cols = 3 if k != 4 else 2
     return f'''<div style="{pad}inset:10px;display:grid;grid-template-columns:repeat({cols},1fr);gap:5px">{''.join(d.fly(i, 80 if cols == 3 else 122, 102 if k == 9 else 155, label=False) for i in range(k))}</div>
-<div class="in" style="{pad}top:50%;left:50%;transform:translate(-50%,-50%);background:{GOLD};color:{NAVY};border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,0.5);white-space:nowrap">{d.name} Roll Call</div>'''
+<div class="in" style="{pad}top:50%;left:50%;transform:translate(-50%,-50%);background:{GOLD};color:{NAVY};border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,0.5);white-space:nowrap">{d.name}'s Hidden Gems</div>'''
 
 def rows(d, k=5):
     return [(it["time"], short(it["title"], 26)) for it in d.items[:k]]
@@ -132,10 +132,10 @@ def c_week(d):
     days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     return f'''<div style="{pad}top:14px;left:16px">{LOGO()}</div>
 <div style="{pad}top:14px;right:14px;display:flex;flex-direction:column;gap:5px">{''.join(f'<div class="in" style="width:46px;padding:6px 0;text-align:center;border-radius:10px;font-weight:800;font-size:12px;{"background:"+GOLD+";color:"+NAVY if x == d.short else "background:rgba(23,44,67,0.85);border:1px solid rgba(156,217,255,0.35)"}">{x}</div>' for x in days)}</div>
-<div style="{pad}bottom:18px;left:16px;width:180px"><div style="font-size:12px;color:{ICE};font-weight:600">{d.date} · {d.count}</div><div style="font-weight:800;font-size:40px;line-height:0.95">{"Today's roll call" if d.n > 1 else d.When + "'s pick"}{D(9)}</div></div>'''
+<div style="{pad}bottom:18px;left:16px;width:180px"><div style="font-size:12px;color:{ICE};font-weight:600">{d.date} · {d.count}</div><div style="font-weight:800;font-size:40px;line-height:0.95">{"Today's gem spots" if d.n > 1 else d.When + "'s pick"}{D(9)}</div></div>'''
 
 def c_ticket(d):
-    a = f"{d.name.upper()}<br>ROLL CALL" if d.n > 1 else f"{d.name.upper()}<br>PICK"
+    a = f"{d.name.upper()}<br>GEMS" if d.n > 1 else f"{d.name.upper()}<br>PICK"
     sub = f"{d.date.upper()} · {d.n} EVENTS · LA" if d.n > 1 else f"{d.date.upper()} · {esc(d.items[0]['time'])} · LA"
     return f'''<div class="in" style="{pad}top:60px;left:22px;right:22px;height:200px;background:linear-gradient(150deg,#FFE9B0,#F6C863 40%,#DE9E36);border-radius:14px;color:{NAVY};padding:16px;box-sizing:border-box;box-shadow:0 12px 30px rgba(0,0,0,0.5)">
 <div style="font-size:10px;letter-spacing:0.16em;font-weight:700">ADMIT · YOU</div>
@@ -175,10 +175,10 @@ def c_mag(d):
     if d.n == 1:
         line = short(d.items[0]["title"], 44)
     else:
-        line = f"{d.name}'s roll call"
+        line = f"{d.name}'s hidden gems"
     sub = f"{d.n} events {d.when}" if d.n > 1 else f"{d.items[0]['time']} · {short(d.items[0]['venue'], 30)}"
     return f'''<div style="{pad}inset:0;background:linear-gradient(180deg,rgba(8,15,30,0.85),rgba(8,15,30,0) 26%,rgba(8,15,30,0) 45%,rgba(8,15,30,0.94)),url('{d.art(0)}') center/cover"></div>
-<div style="{pad}top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:800;font-size:34px;letter-spacing:-1px;text-shadow:0 2px 8px rgba(0,0,0,.6)">ROLL CALL</span><span style="font-size:10px;font-weight:700">NO. {d.day.timetuple().tm_yday}</span></div>
+<div style="{pad}top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:800;font-size:34px;letter-spacing:-1px;text-shadow:0 2px 8px rgba(0,0,0,.6)">GEM SPOTS</span><span style="font-size:10px;font-weight:700">NO. {d.day.timetuple().tm_yday}</span></div>
 <div style="{pad}top:52px;left:16px">{LOGO(0.8)}</div>
 <div class="in" style="{pad}bottom:16px;left:16px;right:16px;display:flex;flex-direction:column;gap:5px">
 <div style="font-size:10px;font-weight:700;color:{GOLD};letter-spacing:0.12em">{d.name.upper()} · {d.date.upper()}</div>
@@ -211,7 +211,7 @@ def c_cursive(d):
 def c_strips(d):
     return f'''<div style="{pad}left:-40px;right:-40px;top:40px;display:flex;flex-direction:column;gap:8px;transform:rotate(-12deg)">{''.join('<div class="in" style="display:flex;gap:8px">' + ''.join(d.fly(i+k*2, 70, 70, label=False) for i in range(5)) + '</div>' for k in range(3))}</div>
 <div style="{pad}bottom:0;left:0;right:0;height:120px;background:linear-gradient(180deg,rgba(8,15,30,0),{NAVY} 55%)"></div>
-<div style="{pad}bottom:16px;left:16px"><div style="font-weight:800;font-size:30px;line-height:0.95">{d.name}<br>roll call{D(8)}</div></div>
+<div style="{pad}bottom:16px;left:16px"><div style="font-weight:800;font-size:30px;line-height:0.95">{d.name}<br>gems{D(8)}</div></div>
 <div style="{pad}bottom:20px;right:16px">{LOGO(0.8)}</div>'''
 
 # (name, function, fewest events it needs, needs places)
@@ -347,37 +347,62 @@ def story_event(d, i):
     return frame(SW, SH, d.day.toordinal() + 100 + i, inner, NAVY)
 
 
-# ---------------- Moving collage (Radha 12/16): the first slide / first Story is a video wall of ALL the day's flyers ----------------
-def collage(d, w, h, cols, head_px):
-    """Columns of the day's flyers that glide up and down in turns (all visible from the first frame = the thumbnail)."""
+# ---------------- Moving collage (Radha 12/16): the first slide / first Story is ALWAYS a video montage of that
+# day's flyers only (repeats allowed). The motion style and the gem headline change every day; never "roll call". ----------------
+GEM_HEADS = ["{name}'s Hidden Gems", "Gem Spots · {name}", "{name} Gems", "Where the Gems Are · {name}", "{name}'s Gem Spots", "Hidden Gems · {name}"]
+COLLAGE_STYLES = ["columns", "rows", "tilted", "pulse"]
+
+def collage(d, w, h, head_px, seed=0):
+    k = d.day.toordinal() + seed
+    style = COLLAGE_STYLES[k % len(COLLAGE_STYLES)]
+    head = GEM_HEADS[(k // len(COLLAGE_STYLES)) % len(GEM_HEADS)].format(name=d.name)
     gap = 5
-    tw = (w - gap * (cols + 1)) / cols
-    th = tw * 1.25
-    per = max(3, int(h // (th + gap)) + 2)
-    colsh = []
-    for c in range(cols):
-        tiles = "".join(
-            f'<div style="width:{tw:.1f}px;height:{th:.1f}px;border-radius:9px;overflow:hidden;margin-bottom:{gap}px;'
-            f'background:#17283D url(\'{d.art((c * 2 + k) % d.n)}\') center/cover;box-shadow:0 6px 16px rgba(0,0,0,.45)"></div>'
-            for k in range(per * 2))
-        colsh.append(f'<div class="ccol" data-dir="{1 if c % 2 else -1}" data-loop="{per * (th + gap):.1f}" '
-                     f'style="{pad}left:{gap + c * (tw + gap):.1f}px;top:{-(th / 2 if c % 2 else 0):.1f}px;width:{tw:.1f}px">{tiles}</div>')
-    head = f"{d.name} Roll Call"
-    return (f'<div style="{pad}inset:0;overflow:hidden">{"".join(colsh)}</div>'
+    def tile(i, tw, th, extra=""):
+        return (f'<div class="ctile" style="width:{tw:.1f}px;height:{th:.1f}px;flex:none;border-radius:9px;overflow:hidden;'
+                f'background:#17283D url(\'{d.art(i % d.n)}\') center/cover;box-shadow:0 6px 16px rgba(0,0,0,.45);{extra}"></div>')
+    if style in ("columns", "tilted"):
+        cols = 3 if style == "columns" else 4
+        ww = w if style == "columns" else w * 1.45
+        tw = (ww - gap * (cols + 1)) / cols; th = tw * 1.25
+        per = max(3, int(h * 1.4 // (th + gap)) + 2)
+        lanes = "".join(
+            f'<div class="clane" data-axis="y" data-dir="{1 if c % 2 else -1}" data-loop="{per * (th + gap):.1f}" '
+            f'style="{pad}left:{gap + c * (tw + gap):.1f}px;top:{-(th / 2 if c % 2 else 0):.1f}px;display:flex;flex-direction:column;gap:{gap}px">'
+            f'{"".join(tile(c * 2 + j, tw, th) for j in range(per * 2))}</div>' for c in range(cols))
+        wall = (f'<div style="{pad}left:{(w - ww) / 2:.1f}px;top:{-h * .2:.1f}px;width:{ww:.1f}px;height:{h * 1.4:.1f}px;'
+                f'{"transform:rotate(-9deg);" if style == "tilted" else ""}">{lanes}</div>')
+    elif style == "rows":
+        rows = 3 if h < w * 1.4 else 5
+        th = (h - gap * (rows + 1)) / rows; tw = th * .8
+        per = max(3, int(w // (tw + gap)) + 2)
+        wall = "".join(
+            f'<div class="clane" data-axis="x" data-dir="{1 if r % 2 else -1}" data-loop="{per * (tw + gap):.1f}" '
+            f'style="{pad}top:{gap + r * (th + gap):.1f}px;left:{-(tw / 2 if r % 2 else 0):.1f}px;display:flex;gap:{gap}px">'
+            f'{"".join(tile(r * 2 + j, tw, th) for j in range(per * 2))}</div>' for r in range(rows))
+    else:  # pulse: a still grid where every flyer breathes in turn
+        cols = 3; rows = 3 if h < w * 1.4 else 5
+        tw = (w - gap * (cols + 1)) / cols; th = (h - gap * (rows + 1)) / rows
+        wall = (f'<div style="{pad}inset:{gap}px;display:grid;grid-template-columns:repeat({cols},1fr);gap:{gap}px">'
+                f'{"".join(tile(i, tw, th, "background-size:cover") for i in range(cols * rows))}</div>')
+    return (f'<div style="{pad}inset:0;overflow:hidden">{wall}</div>'
             f'<div style="{pad}inset:0;background:radial-gradient(70% 45% at 50% 50%,rgba(8,15,30,.78),rgba(8,15,30,.15) 70%)"></div>'
             f'<div style="{pad}left:0;right:0;top:0;height:{h * .16:.0f}px;background:linear-gradient(180deg,rgba(8,15,30,.85),rgba(8,15,30,0))"></div>'
             f'<div style="{pad}top:12px;left:12px">{LOGO(0.8)}</div>'
             f'<div style="{pad}top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap">'
             f'<div style="display:inline-block;background:{GOLD};color:{NAVY};border-radius:999px;padding:9px 16px;font-weight:800;font-size:{head_px}px;box-shadow:0 10px 26px rgba(0,0,0,.55)">{esc(head)}</div>'
             f'<div style="margin-top:8px;font-weight:800;font-size:{head_px * .8:.0f}px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)">{esc(d.date)} · {d.n} {"events" if d.n != 1 else "event"}{D(7)}</div></div>'
-            '<script>window.EXTRA=function(t){document.querySelectorAll(".ccol").forEach(function(c){'
-            'var L=+c.dataset.loop,dir=+c.dataset.dir,y=((t*14)%L);c.style.transform="translateY("+(dir>0?(y-L):(-y)).toFixed(2)+"px)";});};</script>')
+            '<script>window.EXTRA=function(t){'
+            'document.querySelectorAll(".clane").forEach(function(c){var L=+c.dataset.loop,dir=+c.dataset.dir,v=((t*14)%L),o=(dir>0?(v-L):(-v)).toFixed(2);'
+            'c.style.transform=c.dataset.axis==="x"?"translateX("+o+"px)":"translateY("+o+"px)";});'
+            'var ps=document.querySelectorAll(".ctile");if(!document.querySelector(".clane"))ps.forEach(function(e,i){'
+            'var p=Math.max(0,Math.sin(t*2.2-i*.7));e.style.transform="scale("+(1+.07*p).toFixed(3)+")";e.style.zIndex=p>.6?2:1;'
+            'e.style.boxShadow=p>.6?"0 0 0 2px #FFC65A,0 10px 24px rgba(0,0,0,.6)":"0 6px 16px rgba(0,0,0,.45)";});};</script>')
 
 def cover_collage(d):
-    return "Moving collage", frame(W, H, d.day.toordinal(), collage(d, W, H, 3, 15), NAVY)
+    return "Moving collage", frame(W, H, d.day.toordinal(), collage(d, W, H, 15), NAVY)
 
 def story_collage(d):
-    return "Moving collage", frame(SW, SH, d.day.toordinal() + 50, collage(d, SW, SH, 3, 13), NAVY)
+    return "Moving collage", frame(SW, SH, d.day.toordinal() + 50, collage(d, SW, SH, 13, seed=1), NAVY)
 
 # Entrance motion for the cover video: pieces rise in one after another while the living network drifts.
 MOTION = """<script>

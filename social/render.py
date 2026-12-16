@@ -443,8 +443,8 @@ def render(day, out, events, handles):
     note = season_note(day)
     w0, w1 = window(day, KIND)
     if KIND == "weekend":
-        top_pill, big, sub = "Weekend roll call · LA", "This weekend", fmt_range(w0, w1)
-        head0 = f"Weekend roll call ✦ {fmt_range(w0, w1, False)}"
+        top_pill, big, sub = "Weekend gem spots · LA", "This weekend", fmt_range(w0, w1)
+        head0 = f"Weekend Hidden Gems ✦ {fmt_range(w0, w1, False)}"
     elif KIND == "ahead":
         top_pill, big, sub = "Coming up in LA · Plan ahead", "Coming up", fmt_range(w0, w1)
         head0 = f"Coming up in LA ✦ {fmt_range(w0, w1, False)}"
