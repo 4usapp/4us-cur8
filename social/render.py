@@ -486,7 +486,7 @@ window.draw(0);
         def look_shot(body, name):
             """A Story: the still (fallback) plus a video with the living network moving behind it."""
             pg = br.new_page(viewport={"width": 1080, "height": 1920})
-            pg.set_content(looks.page(LF, looks.SW, looks.SH, 5, body, motion=True), wait_until="load")
+            pg.set_content(looks.page(LF, looks.SW, looks.SH, 5, body, motion=True, hold=True), wait_until="load")   # Radha 12/15: everything on screen at once, no build-up
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(out / name), type="jpeg", quality=92)
             if not VIDEO:
