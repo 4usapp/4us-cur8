@@ -346,6 +346,39 @@ def story_event(d, i):
 <div style="flex:none;background:linear-gradient(180deg,#FFE7A8,#FFD477 55%,#E8A93A);color:#2A1A04;border-radius:999px;padding:5px 9px;font-size:9px;font-weight:800">{esc(it["way"])}</div></div>'''
     return frame(SW, SH, d.day.toordinal() + 100 + i, inner, NAVY)
 
+
+# ---------------- Moving collage (Radha 12/16): the first slide / first Story is a video wall of ALL the day's flyers ----------------
+def collage(d, w, h, cols, head_px):
+    """Columns of the day's flyers that glide up and down in turns (all visible from the first frame = the thumbnail)."""
+    gap = 5
+    tw = (w - gap * (cols + 1)) / cols
+    th = tw * 1.25
+    per = max(3, int(h // (th + gap)) + 2)
+    colsh = []
+    for c in range(cols):
+        tiles = "".join(
+            f'<div style="width:{tw:.1f}px;height:{th:.1f}px;border-radius:9px;overflow:hidden;margin-bottom:{gap}px;'
+            f'background:#17283D url(\'{d.art((c * 2 + k) % d.n)}\') center/cover;box-shadow:0 6px 16px rgba(0,0,0,.45)"></div>'
+            for k in range(per * 2))
+        colsh.append(f'<div class="ccol" data-dir="{1 if c % 2 else -1}" data-loop="{per * (th + gap):.1f}" '
+                     f'style="{pad}left:{gap + c * (tw + gap):.1f}px;top:{-(th / 2 if c % 2 else 0):.1f}px;width:{tw:.1f}px">{tiles}</div>')
+    head = f"{d.name} Roll Call"
+    return (f'<div style="{pad}inset:0;overflow:hidden">{"".join(colsh)}</div>'
+            f'<div style="{pad}inset:0;background:radial-gradient(70% 45% at 50% 50%,rgba(8,15,30,.78),rgba(8,15,30,.15) 70%)"></div>'
+            f'<div style="{pad}left:0;right:0;top:0;height:{h * .16:.0f}px;background:linear-gradient(180deg,rgba(8,15,30,.85),rgba(8,15,30,0))"></div>'
+            f'<div style="{pad}top:12px;left:12px">{LOGO(0.8)}</div>'
+            f'<div style="{pad}top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap">'
+            f'<div style="display:inline-block;background:{GOLD};color:{NAVY};border-radius:999px;padding:9px 16px;font-weight:800;font-size:{head_px}px;box-shadow:0 10px 26px rgba(0,0,0,.55)">{esc(head)}</div>'
+            f'<div style="margin-top:8px;font-weight:800;font-size:{head_px * .8:.0f}px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)">{esc(d.date)} · {d.n} {"events" if d.n != 1 else "event"}{D(7)}</div></div>'
+            '<script>window.EXTRA=function(t){document.querySelectorAll(".ccol").forEach(function(c){'
+            'var L=+c.dataset.loop,dir=+c.dataset.dir,y=((t*14)%L);c.style.transform="translateY("+(dir>0?(y-L):(-y)).toFixed(2)+"px)";});};</script>')
+
+def cover_collage(d):
+    return "Moving collage", frame(W, H, d.day.toordinal(), collage(d, W, H, 3, 15), NAVY)
+
+def story_collage(d):
+    return "Moving collage", frame(SW, SH, d.day.toordinal() + 50, collage(d, SW, SH, 3, 13), NAVY)
+
 # Entrance motion for the cover video: pieces rise in one after another while the living network drifts.
 MOTION = """<script>
 const root=document.getElementById('in');const seen=new Set();const parts=[];
@@ -361,6 +394,7 @@ window.draw=function(t){
     if(q.g)q.c.setAttribute('r',(2.2+Math.max(0,Math.sin(t*1.6+q.p))*1.2).toFixed(2));});
   L.forEach(l=>{const a=P[l.a],b=P[l.b];l.e.setAttribute('x1',a.cx.toFixed(1));l.e.setAttribute('y1',a.cy.toFixed(1));l.e.setAttribute('x2',b.cx.toFixed(1));l.e.setAttribute('y2',b.cy.toFixed(1));
     l.e.setAttribute('stroke-opacity',(.14+.14*(.5+.5*Math.sin(t*.9+l.a))).toFixed(3));});
+  if(window.EXTRA)window.EXTRA(t);
 };
 const P=[...document.querySelectorAll('#net circle')].map((c,i)=>({c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),p:i*1.7,s:.5+(i%5)*.12,r:6+(i%4)*2,g:c.getAttribute('fill')==='#FFC65A'}));
 const L=[...document.querySelectorAll('#net line')].map(e=>({e,a:+e.dataset.a,b:+e.dataset.b}));

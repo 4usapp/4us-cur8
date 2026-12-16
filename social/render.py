@@ -270,6 +270,35 @@ def song_tags(beats):
         MUSIC_TAGS.write_text(json.dumps(tags, indent=1, sort_keys=True))
     return tags
 
+
+_INTRO = {}
+def intro_end(track):
+    """Radha 12/16: skip a song's slow intro. First second where the song reaches its full energy
+    (3-second average at 70% of its loud level), never past 40% of the song. Cached per run."""
+    key = str(track)
+    if key in _INTRO:
+        return _INTRO[key]
+    import subprocess, array
+    at = 0
+    try:
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", key, "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+                             capture_output=True, timeout=120).stdout
+        a = array.array("h", raw); sr = 4000; secs = len(a) // sr
+        if secs > 20:
+            e = []
+            for k in range(secs):
+                ch = a[k * sr:(k + 1) * sr:8]
+                e.append(sum(x * x for x in ch) / max(1, len(ch)))
+            loud = sorted(e)[int(len(e) * .75)]
+            for k in range(0, int(secs * .4)):
+                if sum(e[k:k + 3]) / 3 >= .7 * loud:
+                    at = k
+                    break
+    except Exception:
+        at = 0
+    _INTRO[key] = at
+    return at
+
 def plan_music(day, kind, names, beats):
     """Gives each Story the next slice of the playlist. Same date+post again (a rebuild) reuses what it got before."""
     log = music_log()
@@ -301,13 +330,15 @@ def plan_music(day, kind, names, beats):
         names_sorted = [b.name for b in order]
         if last["song"] in names_sorted:
             i, pos = names_sorted.index(last["song"]), float(last["to_sec"])
+    if pos == 0.0 and order:
+        pos = float(intro_end(order[i]))   # a song starting fresh skips its slow intro
     plan, rows = [], []
     for n in names:
         need = 9.0 if n.endswith(".mp4") else float(STORY_SECONDS)
         for _ in range(len(order) + 1):
             if pos + need <= lens[order[i].name]:
                 break
-            i, pos = (i + 1) % len(order), 0.0   # song finished: next song from the top
+            i = (i + 1) % len(order); pos = float(intro_end(order[i]))   # song finished: next song, after its slow intro
         b = order[i]
         plan.append((b, pos, need))
         rows.append({"date": day.isoformat(), "post": label, "story": n, "song": b.name, "from_sec": f"{pos:.0f}", "to_sec": f"{pos + need:.0f}"})
@@ -521,7 +552,7 @@ window.draw(0);
         dayinfo = looks.Day(day, items, night)
         LF = look_fonts()
         def look_cover(part, parts, base):
-            name, body = looks.cover(dayinfo)
+            name, body = looks.cover_collage(dayinfo)   # Radha 12/16: first slide = moving collage of all the day's flyers
             if parts > 1:
                 body = body.replace("<div id=\"in\"", f"<div style=\"position:absolute;right:12px;bottom:12px;z-index:5;background:{looks.GOLD};color:{looks.NAVY};border-radius:999px;padding:4px 9px;font:800 10px A,sans-serif\">Part {part} of {parts}</div><div id=\"in\"", 1)
             man.setdefault("looks", {})["cover"] = name
@@ -606,7 +637,7 @@ window.draw(0);
             man["posts"].append(post)
         SW, SH = 1080, 1920
         if KIND == "today" and items:
-            oname, obody = looks.story_opener(dayinfo)
+            oname, obody = looks.story_collage(dayinfo)   # Radha 12/16: first Story = moving collage too
             man.setdefault("looks", {})["story"] = oname
             man["stories"].append(look_shot(obody, "story-00-open.jpg"))
             for i in range(len(items)):
