@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: "23 13 * * 1"     # ~5:23 AM LA Monday
 permissions:
-  contents: read
+  contents: write
 jobs:
   batch:
     runs-on: ubuntu-latest
@@ -29,8 +29,10 @@ jobs:
         env:
           BEATS_URL: https://script.google.com/macros/s/AKfycbycAmeoXoLQbf9zC4lv7hCwMNFWp4coS2ZkLdGxXdW1MgIKmqdFk7YbKsf6zFEKEazO/exec
         run: python ads/kit/weekly.py ${{ github.event.inputs.week }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ad-batch
-          path: ads/out/
-          retention-days: 60
+      - name: Save the batch on the "ad-batches" branch (kept off the website)
+        run: |
+          cd ads/out
+          git init -q -b ad-batches && git config user.name "4Us robot" && git config user.email "robot@4us.co"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git fetch -q --depth 1 origin ad-batches; then git reset -q --soft FETCH_HEAD; fi
+          git add -A && git commit -qm "Ad batch $(ls -d 20* | tail -1)" && git push -q origin HEAD:ad-batches
