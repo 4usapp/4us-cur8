@@ -606,9 +606,9 @@ window.draw(0);
     for post in man["posts"]:
         head = head0 + (f" · Part {post['part']} of {post['of']}" if post["of"] > 1 else "")
         lines = [head, ""]
-        for i, eid in enumerate(post["events"], 1):
+        for eid in post["events"]:      # Radha 12/15: diamond bullets, just the name and the organizer's tag
             it = byid[eid]
-            lines.append(f"{i}. {it['title']} · " + ("" if KIND == "today" else it['day'].title() + ", ") + f"{it['time']} · {it['venue']}" + (f" {it['handle']}" if it["handle"] else ""))
+            lines.append(f"🔸 {it['title']}" + (f" {it['handle']}" if it["handle"] else ""))
         lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
                   "", "#LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
         post["caption"] = "\n".join(lines)
