@@ -469,7 +469,7 @@ window.draw(0);
                 body = body.replace("<div id=\"in\"", f"<div style=\"position:absolute;right:12px;bottom:12px;z-index:5;background:{looks.GOLD};color:{looks.NAVY};border-radius:999px;padding:4px 9px;font:800 10px A,sans-serif\">Part {part} of {parts}</div><div id=\"in\"", 1)
             man.setdefault("looks", {})["cover"] = name
             pg = br.new_page(viewport={"width": W, "height": H})
-            pg.set_content(looks.page(LF, looks.W, looks.H, 4, body, motion=True), wait_until="load")
+            pg.set_content(looks.page(LF, looks.W, looks.H, 4, body, motion=True, hold=True), wait_until="load")   # cover stays whole (first frame is the post's thumbnail); the network moves
             pg.wait_for_timeout(400)
             pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)
             if VIDEO:
@@ -524,7 +524,8 @@ window.draw(0);
                 look_cover(pi, parts, base)
             else:
                 opener_video(pi, parts, [it["art"] for it in chunk[:9]], base)
-            post = {"part": pi, "of": parts, "slides": [base + ".jpg"], "cover": base + ".jpg", "events": []}
+            first = base + ".mp4" if KIND == "today" and (out / f"{base}.mp4").exists() else base + ".jpg"   # Radha 12/15: the roll call opens on the moving cover
+            post = {"part": pi, "of": parts, "slides": [first], "cover": base + ".jpg", "events": []}
             man["carousel"].append(base + ".jpg")
 
             for i, it in enumerate(chunk, 1):

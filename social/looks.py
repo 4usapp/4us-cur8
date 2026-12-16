@@ -346,7 +346,7 @@ parts.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?
 parts.forEach(e=>{e.dataset.t=getComputedStyle(e).transform==='none'?'':getComputedStyle(e).transform});
 const step=Math.min(.22,2.2/Math.max(1,parts.length));
 window.draw=function(t){
-  parts.forEach((e,i)=>{let p=Math.max(0,Math.min(1,(t-.2-i*step)/.45));p=1-Math.pow(1-p,3);
+  parts.forEach((e,i)=>{let p=window.HOLD?1:Math.max(0,Math.min(1,(t-.2-i*step)/.45));p=1-Math.pow(1-p,3);
     e.style.opacity=p.toFixed(3);e.style.transform=`translateY(${((1-p)*18).toFixed(2)}px) ${e.dataset.t}`;});
   // the living network: every dot drifts on its own slow loop, its lines follow, gold dots breathe
   P.forEach((q,i)=>{const x=q.x+Math.sin(t*q.s+q.p)*q.r, y=q.y+Math.cos(t*q.s*.8+q.p)*q.r;q.c.setAttribute('cx',x.toFixed(1));q.c.setAttribute('cy',y.toFixed(1));q.cx=x;q.cy=y;
@@ -359,6 +359,6 @@ const L=[...document.querySelectorAll('#net line')].map(e=>({e,a:+e.dataset.a,b:
 window.draw(99);
 </script>"""
 
-def page(fonts_css, w, h, scale, body, motion=False):
+def page(fonts_css, w, h, scale, body, motion=False, hold=False):
     return (f"<!doctype html><html><head><meta charset='utf-8'><style>{fonts_css}*{{box-sizing:border-box}}html,body{{margin:0;width:{w*scale}px;height:{h*scale}px;overflow:hidden;background:{NAVY}}}"
-            f"#z{{zoom:{scale}}}</style></head><body><div id='z'>{body}</div>{MOTION if motion else ''}</body></html>")
+            f"#z{{zoom:{scale}}}</style></head><body><div id='z'>{body}</div>{'<script>window.HOLD=1</script>' if hold else ''}{MOTION if motion else ''}</body></html>")
