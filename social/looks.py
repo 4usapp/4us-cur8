@@ -221,6 +221,10 @@ COVERS = [("Big day stack", c_stack, 2), ("Flyer mosaic", c_mosaic, 4), ("Depart
           ("Five pillars", c_pillars, 4), ("Split screen", c_split, 2), ("Magazine cover", c_mag, 1),
           ("Phone screen", c_phone, 1), ("Marquee lights", c_marquee, 1), ("Cursive day", c_cursive, 1),
           ("Diagonal strips", c_strips, 5)]
+# Radha 12/15: always the bigger event card. Only looks where the flyers themselves are big stay in rotation
+# (the text-only and tiny-thumbnail looks are kept in the code but not used).
+BIG_COVERS = ("Hero flyer + glass card", "Magazine cover", "Split screen", "Polaroid stack", "Phone screen", "Flyer mosaic")
+COVERS = [c for c in COVERS if c[0] in BIG_COVERS]
 COVER_BG = {"Cursive day": f"radial-gradient(80% 60% at 50% 40%, rgba(255,198,90,0.18), rgba(8,15,30,0) 70%), {NAVY}"}
 
 def fits(name, need, d):
@@ -321,6 +325,9 @@ def s_grid(d):
 STORIES = [("Top 3 countdown", s_top3, 3), ("Swipe stack", s_stack, 1), ("Map pins", s_pins, 3),
            ("Neighborhood spotlight", s_hood, 2), ("Three ways in", s_ways, 3),
            ("Doors countdown", s_doors, 1), ("Weekend preview grid", s_grid, 4)]
+
+BIG_STORIES = ("Top 3 countdown", "Swipe stack", "Doors countdown", "Weekend preview grid")
+STORIES = [x for x in STORIES if x[0] in BIG_STORIES]
 
 def story_opener(d):
     name, fn = pick(STORIES, d, offset=3)
