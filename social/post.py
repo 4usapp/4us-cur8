@@ -227,6 +227,8 @@ def post_reel(day, me):
     d = pathlib.Path(__file__).parent / "reels" / str(day)
     if not (d / "reel.json").exists():
         return False
+    if (d / "POSTED").exists():          # Radha 12/17: once out, never again (even if it is deleted from Instagram)
+        print("reel already went out today (POSTED file)"); return True
     r = json.loads((d / "reel.json").read_text())
     marker = r["caption"].split("\n")[1][:60]
     if already_posted(marker, me):

@@ -11,8 +11,10 @@ while :; do
     echo "== $(TZ=America/Los_Angeles date '+%-I:%M %p')"
     python social/post.py story || echo "this round failed, trying again next round"
     # Radha 12/15: Thursday noon = the presenter Reel (it never double-posts)
-    if [ "$(TZ=America/Los_Angeles date +%u)" = 4 ] && [ "$H" -ge 12 ] && [ -f "social/reels/$(TZ=America/Los_Angeles date +%F)/reel.json" ]; then
-      python social/post.py weekend || echo "reel round failed, trying again next round"
+    # Radha 12/17: one try per run, and never once social/reels/<day>/POSTED exists (it reposted 6 times after a delete)
+    if [ -z "$REEL_TRIED" ] && [ "$(TZ=America/Los_Angeles date +%u)" = 4 ] && [ "$H" -ge 12 ] && [ -f "social/reels/$(TZ=America/Los_Angeles date +%F)/reel.json" ] && [ ! -f "social/reels/$(TZ=America/Los_Angeles date +%F)/POSTED" ]; then
+      REEL_TRIED=1
+      python social/post.py weekend || echo "reel failed; not retrying this run"
     fi
   fi
   [ $(( ($(date +%s) - START) / 60 + 10 )) -ge "$LIMIT_MIN" ] && { echo "Handing over to the next part."; exit 0; }
