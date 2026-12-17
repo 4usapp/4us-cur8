@@ -58,6 +58,9 @@ jobs:
             "<body style='background:#080F1D;color:#F5F8FF;font:18px system-ui;padding:24px'><h1>4Us posts preview</h1>"
             + "".join(f"<p><a style='color:#FFD477' href='{x}/'>{html.escape(x)}</a></p>" for x in days))
           PY
+      - name: Songs under one-off promo Stories (social/promo/*)
+        continue-on-error: true
+        run: python social/promo_music.py
       - name: Keep the Story songs for next time (even if a later step fails)
         if: always()
         uses: actions/cache/save@v4

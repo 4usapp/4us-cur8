@@ -8,7 +8,7 @@ Modes:
 Safety: nothing posts unless LIVE_POSTING=1. Each post is recorded in a "posted" marker on Instagram's
 side by checking our own recent media captions/timestamps, so a repeated run doesn't double-post.
 """
-import pathlib, datetime as dt, json, os, sys, time, urllib.parse, urllib.request, zoneinfo
+import pathlib, datetime as dt, json, os, re, sys, time, urllib.parse, urllib.request, zoneinfo
 
 LA = zoneinfo.ZoneInfo("America/Los_Angeles")
 GRAPH = "https://graph.instagram.com/v23.0"
@@ -196,6 +196,8 @@ def finish(mode, me):
         wait_ready(c["id"])
         print("Draft ready (not published): posting permission works")
         return
+    if mode.startswith("promo:"):
+        return post_promo(mode.split(":", 1)[1], me["user_id"])
     now = dt.datetime.now(LA)
     day = now.date()
     if mode in ("weekend", "ahead"):
@@ -218,6 +220,41 @@ def finish(mode, me):
         if now.hour >= 9 and carousel_ok(day, now):   # Radha 12/16: carousel waits for her Approve in the hub, or goes out at 2 PM as built
             post_carousels(day, man, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
+
+PROMO_SITE = os.environ.get("PROMO_SITE", "https://cur8.4us.co/social/promo")
+
+def post_promo(name, me):
+    """Radha 12/17: a one-off promo set (social/promo/<name>/promo.json): the carousel, then its Stories in order
+    (with the song the site build put under each one, else the silent video). Run by hand: post.yml, mode promo:<name>."""
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", name):
+        raise SystemExit("bad promo name")
+    d = pathlib.Path(__file__).parent / "promo" / name
+    p = json.loads((d / "promo.json").read_text())
+    if not LIVE:
+        print("LIVE_POSTING is off: would post promo", name); return
+    site = f"{PROMO_SITE}/{name}"
+    marker = p["caption"].split("\n")[0][:60]
+    if already_posted(marker, me):
+        print("promo carousel already posted")
+    else:
+        kids = [api("POST", f"{me}/media", image_url=f"{site}/{s}", is_carousel_item="true")["id"] for s in p["slides"]]
+        for k in kids:
+            wait_ready(k)
+        car = api("POST", f"{me}/media", media_type="CAROUSEL", children=",".join(kids), caption=p["caption"])
+        wait_ready(car["id"])
+        print("posted promo carousel", api("POST", f"{me}/media_publish", creation_id=car["id"]).get("id"))
+    if (d / "STORIES_POSTED").exists():
+        print("promo Stories already went out"); return
+    for s in p.get("stories", []):
+        name_m = s.replace(".mp4", "-music.mp4")
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"{site}/{name_m}", method="HEAD"), timeout=30); s = name_m
+        except Exception:
+            print("no music version for", s, "(posting the silent one)")
+        c = api("POST", f"{me}/media", media_type="STORIES", video_url=f"{site}/{s}")
+        wait_ready(c["id"])
+        print("posted promo story", s, api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+        time.sleep(20)
 
 REELS_SITE = os.environ.get("REELS_SITE", "https://cur8.4us.co/social/reels")
 
