@@ -346,7 +346,7 @@ body:has(.cur8-drawer[open]) { overflow: hidden; }
   position: relative;
   width: min(100%, 34rem);
   height: var(--phone-stage-height);
-  margin: clamp(24px, 4vw, 48px) auto 2rem;
+  margin: calc(var(--gem-width) / 2 + clamp(40px, 4.3vw, 61px) + 30px) auto 2rem;
   perspective: 680px;
   pointer-events: none;
   background: radial-gradient(ellipse at 52% 70%, #254a7961, transparent 63%);
