@@ -237,10 +237,11 @@ def music_log():
         return list(csv.DictReader(f))
 
 # ---- Radha 12/15: songs with vocals stay in Stories; weekend roll calls / Hidden Gems use instrumentals (the presenter talks) ----
-MUSIC_TAGS = pathlib.Path(__file__).resolve().parent / "music-tags.json"
+MUSIC_TAGS = pathlib.Path(__file__).resolve().parent / "music-tags.json"   # delete a song's line to have it checked again
 
 def has_vocals(track, start=0.0):
-    """Listens to 30 s from the song's strongest part: real words heard = vocals. None if it can't tell."""
+    """Listens to three 30 s stretches (the strongest part + two others). Clear words in any of them = vocals; None if it can't tell.
+    Leans toward "vocals" on purpose: a singer under the presenter is worse than skipping an instrumental."""
     try:
         from faster_whisper import WhisperModel
     except Exception:
@@ -249,17 +250,25 @@ def has_vocals(track, start=0.0):
     try:
         _WHISPER
     except NameError:
-        _WHISPER = WhisperModel("tiny", device="cpu", compute_type="int8")
+        _WHISPER = WhisperModel("base", device="cpu", compute_type="int8")
     import subprocess
     import numpy as np                     # the sound is decoded here, so a newer audio library can't break the check again
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{max(0, start):.1f}", "-t", "30", "-i", str(track), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                         capture_output=True, check=True, timeout=120).stdout
-    sound = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
-    if len(sound) < 16000:
-        return None
-    segs, _ = _WHISPER.transcribe(sound, vad_filter=True, beam_size=1, condition_on_previous_text=False)
-    words = sum(len(s.text.split()) for s in segs if s.no_speech_prob < 0.6 and s.avg_logprob > -1.0)
-    return words >= 8
+    secs, heard = media_seconds(track), []
+    for at in (start, secs * .3, secs * .65):
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{max(0, at):.1f}", "-t", "30", "-i", str(track), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, check=True, timeout=120).stdout
+        sound = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+        if len(sound) < 16000 * 5:
+            continue
+        # no voice filter: it is made for talking and throws away singing over a beat
+        segs, _ = _WHISPER.transcribe(sound, vad_filter=False, beam_size=1, temperature=0.0, condition_on_previous_text=False)
+        words = set()
+        for g in segs:
+            if g.no_speech_prob < 0.6 and g.avg_logprob > -1.0 and g.compression_ratio < 2.4:      # skips the "la la la" loops it invents on pure beats
+                words |= {w for w in re.findall(r"[^\W\d_]{2,}", g.text.lower())}
+        heard.append(len(words))
+    print("  different words heard:", heard)
+    return max(heard) >= 8 if heard else None
 
 def song_tags(beats):
     """{song file name: True (vocals) / False (instrumental)}, worked out once per song and kept in music-tags.json."""
