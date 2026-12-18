@@ -495,6 +495,9 @@ def render(day, out, events, handles):
         if BLOCK.search(" ".join(str(e.get(k) or "") for k in ("title", "venue", "description"))):
             continue
         art = e.get("_art")
+        local = HERE / "flyers" / f"{e.get('id', '')}.jpg"   # Radha 12/18: a flyer saved here is used when Explore doesn't have one yet
+        if not art and not e.get("artwork") and e.get("id") and local.exists():
+            art = uri(local.read_bytes(), "image/jpeg")
         if not art and e.get("artwork"):
             try:
                 art = uri(get("https://explore.4us.co" + e["artwork"]["url"]), "image/jpeg")
