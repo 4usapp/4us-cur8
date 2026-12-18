@@ -250,11 +250,15 @@ def has_vocals(track, start=0.0):
         _WHISPER
     except NameError:
         _WHISPER = WhisperModel("tiny", device="cpu", compute_type="int8")
-    import subprocess, tempfile
-    with tempfile.NamedTemporaryFile(suffix=".wav") as w:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, start):.1f}", "-t", "30", "-i", str(track), "-ac", "1", "-ar", "16000", w.name], check=True)
-        segs, _ = _WHISPER.transcribe(w.name, vad_filter=True, beam_size=1, condition_on_previous_text=False)
-        words = sum(len(s.text.split()) for s in segs if s.no_speech_prob < 0.6 and s.avg_logprob > -1.0)
+    import subprocess
+    import numpy as np                     # the sound is decoded here, so a newer audio library can't break the check again
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{max(0, start):.1f}", "-t", "30", "-i", str(track), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                         capture_output=True, check=True, timeout=120).stdout
+    sound = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    if len(sound) < 16000:
+        return None
+    segs, _ = _WHISPER.transcribe(sound, vad_filter=True, beam_size=1, condition_on_previous_text=False)
+    words = sum(len(s.text.split()) for s in segs if s.no_speech_prob < 0.6 and s.avg_logprob > -1.0)
     return words >= 8
 
 def song_tags(beats):
@@ -312,6 +316,8 @@ def plan_music(day, kind, names, beats):
     log = music_log()
     label = {"today": "Daily Stories", "weekend": "Weekend roll call", "ahead": "Coming up"}.get(kind, kind)
     byname = {b.name: b for b in beats}
+    if kind in BIG_POSTS:
+        song_tags(beats)                 # listen to new songs early, so the weekend post always knows which are instrumental
     old = [r for r in log if r["date"] == day.isoformat() and r["post"] == label]
     if old and all(r["song"] in byname for r in old) and [r["story"] for r in old] == list(names):
         return [(byname[r["song"]], float(r["from_sec"]), float(r["to_sec"]) - float(r["from_sec"])) for r in old]
