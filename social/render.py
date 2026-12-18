@@ -812,7 +812,7 @@ window.draw(0);
             it = byid[eid]
             lines.append(f"🔸 {it['title']}" + (f" {it['handle']}" if it["handle"] else ""))
         lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
-                  "", "#LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
+                  "", "#Made4Us #LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
         post["caption"] = "\n".join(lines)
     man["events"] = [{k: it[k] for k in ("id", "title", "day", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
