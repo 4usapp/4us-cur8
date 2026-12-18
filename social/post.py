@@ -230,6 +230,8 @@ def post_promo(name, me):
         raise SystemExit("bad promo name")
     d = pathlib.Path(__file__).parent / "promo" / name
     p = json.loads((d / "promo.json").read_text())
+    if p.get("hold"):                                   # Radha 12/17: sets she hasn't approved never post
+        raise SystemExit(f"promo {name} is on hold: {p['hold']}")
     if not LIVE:
         print("LIVE_POSTING is off: would post promo", name); return
     site = f"{PROMO_SITE}/{name}"
