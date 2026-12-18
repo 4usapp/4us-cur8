@@ -55,6 +55,14 @@ def split_sizes(n):
     return sizes
 BLOCK = re.compile(r"\b(topless|strip ?club|stripper|gentlem[ae]n'?s club|xxx|nude|nudity|adult entertainment|exotic danc|twerk contest|cabaret club|dames ?n'? ?games|onlyfans)\b", re.I)
 
+SKIP_FILE = HERE / "skip-events.txt"   # events Radha said not to post: one event id per line (anything after # is a note)
+
+def skipped():
+    try:
+        return {ln.split("#")[0].strip() for ln in SKIP_FILE.read_text().splitlines()} - {""}
+    except FileNotFoundError:
+        return set()
+
 def get(url, timeout=30):
     req = urllib.request.Request(url, headers={"User-Agent": "4Us-social/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -465,7 +473,10 @@ def render(day, out, events, handles):
         top_pill, big, sub = "Today in LA" + (" · " + note if note else ""), None, date_short
         head0 = f"Today in LA ✦ {day.strftime('%A, %B')} {day.day}"
     items = []
+    skip = skipped()
     for e in events:
+        if e.get("id") in skip:
+            print("left out on request:", e.get("title")); continue
         if BLOCK.search(" ".join(str(e.get(k) or "") for k in ("title", "venue", "description"))):
             continue
         art = e.get("_art")
@@ -478,7 +489,7 @@ def render(day, out, events, handles):
             continue
         items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]), "day": fmt_short(e["_start"].date()),
                       "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
-                      "handle": handles.get(e.get("id", ""), ""), "art": art})
+                      "handle": handles.get(e.get("id", ""), ""), "art": art, "hour": e["_start"].hour})
     items = dedupe(items)
     man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
     with sync_playwright() as p:
@@ -600,9 +611,28 @@ window.draw(0);
         montage = [it for it in items if not logo_only(it["art"])] or items
         monday = looks.Day(day, montage, night); monday.n_all = len(items)
         LF = look_fonts()
+        # Radha 12/17: daily posts + Stories in the app's look (applook_posts.py). POST_LOOK=classic brings the old one back;
+        # if anything in the new look fails, that one piece falls back to the old look so the day still goes out.
+        AP = None
+        if KIND == "today" and items and os.environ.get("POST_LOOK", "app") == "app":
+            try:
+                import applook_posts as AP
+                monday = looks.Day(day, [dict(it, art=AP.montage_art(it["art"])) for it in montage], night); monday.n_all = len(items)
+                LF += f"@font-face{{font-family:AC;src:url({fonts()['ArchivoCond-800.ttf']});font-weight:400 900}}"
+            except Exception as err:
+                print("WARN app look unavailable, using the classic look:", str(err)[:200]); AP = None
+        def app_piece(fn, *a):
+            if not AP:
+                return False
+            try:
+                fn(*a); return True
+            except Exception as err:
+                print("WARN app look failed for one piece, classic used:", str(err)[:200]); return False
         def look_cover(part, parts, base):
             name, body = looks.cover_collage(monday, part)   # Radha 12/16: first slide = moving collage of all the day's flyers
-            if parts > 1:
+            if AP:
+                body = AP.dress(body, looks.W, 15, day, f"Part {part} of {parts}" if parts > 1 else "")
+            elif parts > 1:
                 body = body.replace("<div id=\"in\"", f"<div style=\"position:absolute;right:12px;bottom:12px;z-index:5;background:{looks.GOLD};color:{looks.NAVY};border-radius:999px;padding:4px 9px;font:800 10px A,sans-serif\">Part {part} of {parts}</div><div id=\"in\"", 1)
             man.setdefault("looks", {})["cover"] = name
             pg = br.new_page(viewport={"width": W, "height": H})
@@ -649,7 +679,7 @@ window.draw(0);
   </div>
 </div>"""
         # Split big days into several carousel posts: every post keeps the cover; the end card is only on the last one.
-        sizes = split_sizes(len(items))
+        sizes = split_sizes(len(items)) if items else []   # a day with no events: nothing to post, and the build carries on
         parts = len(sizes)
         man["posts"] = []
         start = 0
@@ -680,17 +710,31 @@ window.draw(0);
     </div>
     <span class='cta'>{it['way']}</span>
   </div>"""
-              name = shot(W, H, body, f"post{pi}-{i:02d}.jpg"); post["slides"].append(name); post["events"].append(it["id"]); man["carousel"].append(name)
+              name = f"post{pi}-{i:02d}.jpg"
+              if not app_piece(lambda: AP.slide(items, start - size + i - 1, day, out / name)):
+                  shot(W, H, body, name)
+              post["slides"].append(name); post["events"].append(it["id"]); man["carousel"].append(name)
             if pi == parts:
-                name = net_end(W, H, end, f"post{pi}-99-end.jpg"); post["slides"].append(name); man["carousel"].append(f"post{pi}-99-end.jpg")
+                name = f"post{pi}-99-end.jpg"
+                if app_piece(lambda: AP.ending(day, W, H, out / name, out / f"post{pi}-99-end-live.mp4" if VIDEO else None)):
+                    name = f"post{pi}-99-end-live.mp4" if VIDEO else name
+                else:
+                    name = net_end(W, H, end, name)
+                post["slides"].append(name); man["carousel"].append(f"post{pi}-99-end.jpg")
             man["posts"].append(post)
         SW, SH = 1080, 1920
         if KIND == "today" and items:
             oname, obody = looks.story_collage(monday)   # Radha 12/16: first Story = moving collage too
+            if AP:
+                obody = AP.dress(obody, looks.SW, 13, day)
             man.setdefault("looks", {})["story"] = oname
             man["stories"].append(look_shot(obody, "story-00-open.jpg"))
             for i in range(len(items)):
-                man["stories"].append(look_shot(looks.story_event(dayinfo, i), f"story-{i + 1:02d}.jpg"))
+                still, film = f"story-{i + 1:02d}.jpg", f"story-{i + 1:02d}-live.mp4"
+                if app_piece(lambda: AP.story(items, i, day, out / still, out / film if VIDEO else None, STORY_SECONDS)):
+                    man["stories"].append(film if VIDEO else still)
+                else:
+                    man["stories"].append(look_shot(looks.story_event(dayinfo, i), still))
         elif VIDEO and (out / "post1-00-opener.mp4").exists():
             man["stories"].append("post1-00-opener.mp4")     # animated orbit opens the weekend / coming-up Story
         for i, it in enumerate([], 1):
@@ -717,7 +761,10 @@ window.draw(0);
     <div class='glass badge' style='font-size:36px'>{PLAY}<div><small>Get it on</small>Google Play</div></div>
   </div>
 </div>"""
-            man["stories"].append(net_end(SW, SH, end_s, "story-99-end.jpg"))
+            if app_piece(lambda: AP.ending(day, SW, SH, out / "story-99-end.jpg", out / "story-99-end-live.mp4" if VIDEO else None)):
+                man["stories"].append("story-99-end-live.mp4" if VIDEO else "story-99-end.jpg")
+            else:
+                man["stories"].append(net_end(SW, SH, end_s, "story-99-end.jpg"))
         br.close()
     with tempfile.TemporaryDirectory() as td:
         beats = load_beats(td) if VIDEO else []

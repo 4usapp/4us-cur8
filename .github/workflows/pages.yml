@@ -36,7 +36,7 @@ jobs:
           HANDLES_CSV: https://docs.google.com/spreadsheets/d/e/2PACX-1vRAWf9F3G1dNN7bqXMWeoYY1vxXfYUeYyuTyKyd466TVZZiNfDEBAQUZYqeiewyYGNyn3FnyXFPrsjx/pub?gid=73106961&single=true&output=csv
         run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          pip install -q playwright faster-whisper
+          pip install -q playwright faster-whisper "numpy>=2,<3" "opencv-python-headless>=4.10,<6" "pillow>=11,<14"
           python -m playwright install --with-deps chromium > /dev/null
           TODAY=$(TZ=America/Los_Angeles date +%F)
           TOMORROW=$(TZ=America/Los_Angeles date -d tomorrow +%F)
@@ -48,7 +48,7 @@ jobs:
           KIND=ahead python social/render.py --date "$NEXT_MON"
           if ! git diff --quiet -- social/music-log.csv social/music-tags.json 2>/dev/null || [ -n "$(git status --porcelain social/music-log.csv social/music-tags.json)" ]; then
             git config user.name "4Us robot"; git config user.email "robot@4us.co"
-            git add social/music-log.csv social/music-tags.json 2>/dev/null; git add social/music-log.csv && git commit -m "Music log [skip ci]" && git push || echo "music log not saved this time"
+            git add social/music-tags.json 2>/dev/null || true; git add social/music-log.csv && git commit -m "Music log [skip ci]" && git push || echo "music log not saved this time"
           fi
           python - <<'PY'
           import pathlib, html
