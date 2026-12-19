@@ -469,6 +469,23 @@ def logo_only(art_uri):
     except Exception:
         return False
 
+
+KEEP_CAPS = {"LA", "DTLA", "NYE", "RB", "DJ", "DJS", "OC", "IE", "MC", "VIP", "EP", "BBQ", "NYC", "USA", "HBCU", "TV", "AM", "PM", "LGBTQ", "AKA"}
+
+def tame(title):
+    """Radha 12/19: ALL-CAPS titles read as shouting in a caption. Turn them into normal Title Case; short
+    acronyms (LA, NYE, R&B, DJ, DTLA) stay as they are."""
+    letters = [c for c in title if c.isalpha()]
+    if not letters or sum(c.isupper() for c in letters) / len(letters) < 0.6:
+        return title
+    out = []
+    for w in title.split(" "):
+        core = "".join(c for c in w if c.isalpha())
+        out.append(w if core.upper() in KEEP_CAPS or len(core) <= 1 else w[:1].upper() + w[1:].lower() if w[:1].isalpha()
+                   else w[:1] + w[1:2].upper() + w[2:].lower())
+    return " ".join(out)
+
+
 def render(day, out, events, handles):
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -479,8 +496,8 @@ def render(day, out, events, handles):
     note = season_note(day)
     w0, w1 = window(day, KIND)
     if KIND == "weekend":
-        top_pill, big, sub = "Weekend gem spots · LA", "This weekend", fmt_range(w0, w1)
-        head0 = f"Weekend Hidden Gems ✦ {fmt_range(w0, w1, False)}"
+        top_pill, big, sub = "This weekend · LA", "This weekend", fmt_range(w0, w1)
+        head0 = f"The weekend ✦ {fmt_range(w0, w1, False)}"
     elif KIND == "ahead":
         top_pill, big, sub = "Coming up in LA · Plan ahead", "Coming up", fmt_range(w0, w1)
         head0 = f"Coming up in LA ✦ {fmt_range(w0, w1, False)}"
@@ -810,10 +827,12 @@ window.draw(0);
         lines = [head, ""]
         for eid in post["events"]:      # Radha 12/15: diamond bullets, just the name and the organizer's tag
             it = byid[eid]
-            lines.append(f"🔸 {it['title']}" + (f" {it['handle']}" if it["handle"] else ""))
+            lines.append(f"🔸 {tame(it['title'])}")      # Radha 12/19: tags go in our first comment, not the caption
         lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
                   "", "#Made4Us #LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
         post["caption"] = "\n".join(lines)
+        tags = [byid[eid]["handle"] for eid in post["events"] if byid[eid]["handle"]]
+        post["comment"] = ("Shout out to the hosts ✦ " + " ".join(dict.fromkeys(tags))) if tags else ""
     man["events"] = [{k: it[k] for k in ("id", "title", "day", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
     man["story_tags"] = ([""] if man["stories"] else []) + ([it["handle"] for it in items] if KIND == "today" else [])

@@ -94,6 +94,11 @@ def post_carousels(day, man, me, folder=None):
         wait_ready(car["id"])
         pub = api("POST", f"{me}/media_publish", creation_id=car["id"])
         print("posted carousel part", post["part"], "of", post["of"], pub.get("id"))
+        if post.get("comment") and pub.get("id"):     # Radha 12/19: tag the hosts in our own first comment
+            try:
+                print("tag comment", api("POST", f"{pub['id']}/comments", message=post["comment"]).get("id"))
+            except BaseException as e:       # api() exits on an Instagram error; a failed comment must not stop the posts
+                print("tag comment skipped:", e)
         posted += 1
         time.sleep(90)
     return posted

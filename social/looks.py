@@ -137,10 +137,10 @@ def c_week(d):
     days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     return f'''<div style="{pad}top:14px;left:16px">{LOGO()}</div>
 <div style="{pad}top:14px;right:14px;display:flex;flex-direction:column;gap:5px">{''.join(f'<div class="in" style="width:46px;padding:6px 0;text-align:center;border-radius:10px;font-weight:800;font-size:12px;{"background:"+GOLD+";color:"+NAVY if x == d.short else "background:rgba(23,44,67,0.85);border:1px solid rgba(156,217,255,0.35)"}">{x}</div>' for x in days)}</div>
-<div style="{pad}bottom:18px;left:16px;width:180px"><div style="font-size:12px;color:{ICE};font-weight:600">{d.date} · {d.count}</div><div style="font-weight:800;font-size:40px;line-height:0.95">{"Today's gem spots" if d.n > 1 else d.When + "'s pick"}{D(9)}</div></div>'''
+<div style="{pad}bottom:18px;left:16px;width:180px"><div style="font-size:12px;color:{ICE};font-weight:600">{d.date} · {d.count}</div><div style="font-weight:800;font-size:40px;line-height:0.95">{"Today in LA" if d.n > 1 else d.When + "'s pick"}{D(9)}</div></div>'''
 
 def c_ticket(d):
-    a = f"{d.name.upper()}<br>GEMS" if d.n > 1 else f"{d.name.upper()}<br>PICK"
+    a = f"{d.name.upper()}<br>PICKS" if d.n > 1 else f"{d.name.upper()}<br>PICK"
     sub = f"{d.date.upper()} · {d.n} EVENTS · LA" if d.n > 1 else f"{d.date.upper()} · {esc(d.items[0]['time'])} · LA"
     return f'''<div class="in" style="{pad}top:60px;left:22px;right:22px;height:200px;background:linear-gradient(150deg,#FFE9B0,#F6C863 40%,#DE9E36);border-radius:14px;color:{NAVY};padding:16px;box-sizing:border-box;box-shadow:0 12px 30px rgba(0,0,0,0.5)">
 <div style="font-size:10px;letter-spacing:0.16em;font-weight:700">ADMIT · YOU</div>
@@ -180,7 +180,7 @@ def c_mag(d):
     if d.n == 1:
         line = short(d.items[0]["title"], 44)
     else:
-        line = f"{d.name}'s hidden gems"
+        line = f"{d.name} in LA"
     sub = f"{d.n} events {d.when}" if d.n > 1 else f"{d.items[0]['time']} · {short(d.items[0]['venue'], 30)}"
     return f'''<div style="{pad}inset:0;background:linear-gradient(180deg,rgba(8,15,30,0.85),rgba(8,15,30,0) 26%,rgba(8,15,30,0) 45%,rgba(8,15,30,0.94)),url('{d.art(0)}') center/cover"></div>
 <div style="{pad}top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:800;font-size:34px;letter-spacing:-1px;text-shadow:0 2px 8px rgba(0,0,0,.6)">GEM SPOTS</span><span style="font-size:10px;font-weight:700">NO. {d.day.timetuple().tm_yday}</span></div>
@@ -216,7 +216,7 @@ def c_cursive(d):
 def c_strips(d):
     return f'''<div style="{pad}left:-40px;right:-40px;top:40px;display:flex;flex-direction:column;gap:8px;transform:rotate(-12deg)">{''.join('<div class="in" style="display:flex;gap:8px">' + ''.join(d.fly(i+k*2, 70, 70, label=False) for i in range(5)) + '</div>' for k in range(3))}</div>
 <div style="{pad}bottom:0;left:0;right:0;height:120px;background:linear-gradient(180deg,rgba(8,15,30,0),{NAVY} 55%)"></div>
-<div style="{pad}bottom:16px;left:16px"><div style="font-weight:800;font-size:30px;line-height:0.95">{d.name}<br>gems{D(8)}</div></div>
+<div style="{pad}bottom:16px;left:16px"><div style="font-weight:800;font-size:30px;line-height:0.95">{d.name}<br>out{D(8)}</div></div>
 <div style="{pad}bottom:20px;right:16px">{LOGO(0.8)}</div>'''
 
 # (name, function, fewest events it needs, needs places)
@@ -354,7 +354,10 @@ def story_event(d, i):
 
 # ---------------- Moving collage (Radha 12/16): the first slide / first Story is ALWAYS a video montage of that
 # day's flyers only (repeats allowed). The motion style and the gem headline change every day; never "roll call". ----------------
-GEM_HEADS = ["{name}'s Hidden Gems", 'Gem Spots · {name}', '{name} Gems', 'Where the Gems Are', "Today's Gems", '{name} Spotlight', 'Gems of the Day', 'The Gem List', "{name}'s Gem Drop", 'Hidden Gems · LA', 'Today in the Spotlight', 'Polished for {name}', 'Fresh Gems', "{name}'s Shine List", 'Gems Near You', 'The Daily Gem', '{name} Picks', 'Gems Worth the Drive', "Today's Spotlight", 'Gem Season', 'Shine Tonight', "{name}'s Treasure Map", 'The Gem Report', 'Pull Up, Gems Inside', "{name}'s Brightest", 'Spotlight · {name}', 'Gem Hunt · {name}', 'Rare Finds', "LA's Hidden Gems", '{name} Sparkle', 'Gems on the Map', "Today's Rare Finds", 'The Culture Gems', "{name}'s Gem Set", 'Mined for You', 'Certified Gems', 'Gems & Good Vibes', '{name} Night Gems', 'Hand-Picked Gems', 'The Gem Edit', "{name}'s Spotlight Set", 'Diamonds Out Tonight', 'Gems of the City', "Today's Gem Spots", 'Glow List · {name}', "{name}'s Hidden Picks", 'Gems, Not Basics', 'The Shine Sheet', 'Our Gem Picks', '{name} Gem Run', 'Gems Are Out', "Today's Treasures", 'The {name} Edit', 'Gems for the Culture', 'Spotlight Finds', "{name}'s Crown Jewels", 'Gem Night · {name}', 'Under the Spotlight', 'The Gem Lineup', "Gems You'll Love"]   # Radha 12/16: ~60 gem/spotlight lines, one per day, recycle every ~2 months
+GEM_HEADS = ["{name} in LA", "Out tonight", "{name} plans", "Where we're going", "The {name} list", "{name} picks",
+             "LA, tonight", "Worth the trip", "Pull up", "{name} out", "Plans for {name}", "The good stuff · {name}",
+             "Rare finds", "{name} with us", "Tonight's lineup", "Our {name} picks", "The {name} edit", "Shine tonight",
+             "See you out", "Made for {name}"]   # Radha 12/19: allude to "gems", don't say it every day (2 of 20 hint at it)   # Radha 12/16: ~60 gem/spotlight lines, one per day, recycle every ~2 months
 COLLAGE_STYLES = ["columns", "quickcuts", "ring", "rows", "polaroids", "filmstrip", "spotlight", "tilted", "phone", "split", "pulse", "cascade"]
 
 def collage(d, w, h, head_px, seed=0):
