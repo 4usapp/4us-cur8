@@ -77,7 +77,13 @@ def post_carousels(day, man, me, folder=None):
     posted = 0
     for post in man.get("posts", []):
         marker = post["caption"].split("\n")[0]       # e.g. "Today in LA ✦ Saturday, December 12 · Part 1 of 2"
-        if already_posted(marker, me):
+        # Radha 12/19: match on the date + part only, so a new headline style can never post the same day twice
+        key = marker.split("✦", 1)[-1].strip()
+        done = pathlib.Path(f"/tmp/4us-posted-{folder}-{post['part']}-of-{post['of']}")
+        if done.exists():                             # Radha 12/19: posted once in this run: a delete or archive never brings it back
+            print("already posted this run:", key)
+            continue
+        if already_posted(key, me):
             print("already posted:", marker)
             continue
         children = []
@@ -94,6 +100,8 @@ def post_carousels(day, man, me, folder=None):
         wait_ready(car["id"])
         pub = api("POST", f"{me}/media_publish", creation_id=car["id"])
         print("posted carousel part", post["part"], "of", post["of"], pub.get("id"))
+        if pub.get("id"):
+            done.write_text(pub["id"])
         if post.get("comment") and pub.get("id"):     # Radha 12/19: tag the hosts in our own first comment
             try:
                 print("tag comment", api("POST", f"{pub['id']}/comments", message=post["comment"]).get("id"))
