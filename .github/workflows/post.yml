@@ -49,6 +49,8 @@ jobs:
               THREADS_TOKEN=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -A -pass env:THREADS_KEY_PASS -in social/threads_token.enc); echo "::add-mask::$THREADS_TOKEN"; export THREADS_TOKEN
             fi
             if [ -z "${{ github.event.inputs.mode }}" ] && [ "$HOUR" != "11" ]; then echo "Not 11 AM in LA (DST twin run), skipping"; exit 0; fi
+            # Radha 12/19: Threads every 3 days, not daily (a steady count, so month ends don't bunch them up)
+            if [ -z "${{ github.event.inputs.mode }}" ] && [ $(( $(TZ=America/Los_Angeles date +%s) / 86400 % 3 )) != 0 ]; then echo "Threads posts every 3 days; not today"; exit 0; fi
             python social/threads.py $([ "$MODE" = "threads-check" ] && echo check || echo post); exit 0
           fi
           python social/post.py "$MODE"
