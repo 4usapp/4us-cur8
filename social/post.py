@@ -72,6 +72,21 @@ def carousel_ok(day, now):
         print(f"carousel waiting for approval (posts by itself at {FALLBACK_HOUR}:00)")
     return ok
 
+# Radha 12/20: words the flyer reader sometimes mistakes for an Instagram name ("SUNSET ROOFTOP @property").
+NOT_HANDLES = {"property", "venue", "location", "tba", "tbd", "rsvp", "tickets", "ticket", "link", "linkinbio", "bio",
+               "everyone", "here", "instagram", "ig", "dm", "info", "events", "event", "party", "la", "losangeles"}
+
+def good_handle(h):
+    h = (h or "").strip().lstrip("@").lower()
+    return h if re.fullmatch(r"[a-z0-9._]{2,30}", h) and h not in NOT_HANDLES and not h.startswith("4us") and "made.4us" not in h else ""
+
+def slide_handle(name, post, handles):
+    """postN-0K.jpg is the K-th event of that post."""
+    m = re.match(r"post\d+-(\d+)\.jpg$", name)
+    if not m or int(m.group(1)) < 1 or int(m.group(1)) > len(post.get("events", [])):
+        return ""
+    return good_handle(handles.get(post["events"][int(m.group(1)) - 1], ""))
+
 def post_carousels(day, man, me, folder=None):
     folder = folder or str(day)
     posted = 0
@@ -87,12 +102,23 @@ def post_carousels(day, man, me, folder=None):
             print("already posted:", marker)
             continue
         children = []
+        handles = {e["id"]: e.get("handle", "") for e in man.get("events", [])}
         for name in post["slides"]:
             url = f"{SITE}/{folder}/{name}"
             if name.endswith(".mp4"):
                 c = api("POST", f"{me}/media", media_type="VIDEO", video_url=url, is_carousel_item="true")
             else:
-                c = api("POST", f"{me}/media", image_url=url, is_carousel_item="true")
+                c = None
+                h = slide_handle(name, post, handles)
+                if h:   # Radha 12/20: tag the host right on their event's slide, so the post shows on their profile too
+                    try:
+                        c = api("POST", f"{me}/media", image_url=url, is_carousel_item="true",
+                                user_tags=json.dumps([{"username": h, "x": 0.5, "y": 0.85}]))
+                        print("tagged", "@" + h, "on", name)
+                    except SystemExit as e:
+                        print("tag skipped for", "@" + h, "(", str(e)[:120], ")")
+                if c is None:
+                    c = api("POST", f"{me}/media", image_url=url, is_carousel_item="true")
             children.append(c["id"])
         for cid in children:
             wait_ready(cid)
