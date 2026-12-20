@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Posts the day's Stories (7 AM to noon) and the carousel (after Radha's Approve, or at 11 AM) on time, checking every 10 minutes.
+# Posts the day's Stories (6 to 9 AM, Radha 12/20) and the carousel (after Radha's Approve, or at 11 AM) on time, checking every 10 minutes.
 # Stops after $1 minutes (GitHub's job limit) or at 9 PM LA. Safe to overlap: the robot never double-posts.
 LIMIT_MIN=${1:-340}; START=$(date +%s)
 cd "$(dirname "$0")/.."
 while :; do
   H=$(TZ=America/Los_Angeles date +%-H)
   [ "$H" -ge 21 ] && { echo "Day done."; exit 0; }
-  if [ "$H" -ge 7 ]; then
+  if [ "$H" -ge 6 ]; then
     git pull -q --ff-only 2>/dev/null || true          # picks up a PAUSE_DAILY or fixes pushed during the day
     echo "== $(TZ=America/Los_Angeles date '+%-I:%M %p')"
     python social/post.py story || echo "this round failed, trying again next round"

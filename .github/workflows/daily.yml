@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: [".github/workflows/daily.yml"]
   schedule:
-    - cron: "17 13,14 * * *"     # ~5-6 AM LA; even if GitHub starts it hours late it still covers the day
+    - cron: "17 12,13 * * *"     # ~4-5 AM LA (Stories start at 6); even if GitHub starts it hours late it still covers the day
 permissions:
   contents: read
 concurrency:
@@ -16,8 +16,8 @@ concurrency:
 env:
   IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
   LIVE_POSTING: ${{ vars.LIVE_POSTING }}
-  STORY_START_HOUR: "7"      # Radha 12/16: every event of the day in Stories by noon
-  STORY_END_HOUR: "11"
+  STORY_START_HOUR: "6"      # Radha 12/20: Stories go out early so each day starts fresh
+  STORY_END_HOUR: "8"
 jobs:
   morning:
     runs-on: ubuntu-latest

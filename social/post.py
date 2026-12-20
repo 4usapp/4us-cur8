@@ -170,7 +170,10 @@ def post_story(day, man, me, hour):
     done = max(done, int(mark.read_text() or 0) if mark.exists() else 0)
     if done >= due:
         print(f"Stories up to date ({done} of {len(stories)})"); return
-    for idx in range(done, min(due, done + (1 if due - done > per else per))):
+    step = 1 if due - done > per else per
+    if hour > STORY_END_HOUR:        # Radha 12/20: running late (GitHub started late), catch up 3 at a time
+        step = max(step, 3)
+    for idx in range(done, min(due, done + step)):
         try:
             post_one_story(day, man, me, idx)
             mark.write_text(str(idx + 1))
