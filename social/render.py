@@ -828,12 +828,12 @@ window.draw(0);
         lines = [head, ""]
         for eid in post["events"]:      # Radha 12/15: diamond bullets, just the name and the organizer's tag
             it = byid[eid]
-            lines.append(f"🔸 {tame(it['title'])}")      # Radha 12/19: tags go in our first comment, not the caption
+            lines.append(f"🔸 {tame(it['title'])}" + (f" {it['handle']}" if it["handle"] else ""))   # Radha 12/20: always the host's @ right next to their event
         lines += ["", "Every event is on the 4Us app. Link in bio." if post["part"] == post["of"] else "Swipe through, then catch the next part ✦",
                   "", "#Made4Us #LosAngeles #LAevents #BlackLA #4Us" + (" #LAweekend" if KIND == "weekend" else " #SaveTheDate" if KIND == "ahead" else "")]
         post["caption"] = "\n".join(lines)
         tags = [byid[eid]["handle"] for eid in post["events"] if byid[eid]["handle"]]
-        post["comment"] = ("Shout out to the hosts ✦ " + " ".join(dict.fromkeys(tags))) if tags else ""
+        post["comment"] = ""   # Radha 12/20: hosts are now in the caption itself (and tagged on their slide), no extra comment
     man["events"] = [{k: it[k] for k in ("id", "title", "day", "time", "venue", "way", "handle")} for it in items]
     man["caption"] = man["posts"][0]["caption"] if man["posts"] else ""
     man["story_tags"] = ([""] if man["stories"] else []) + ([it["handle"] for it in items] if KIND == "today" else [])
