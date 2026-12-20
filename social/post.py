@@ -164,11 +164,16 @@ def post_story(day, man, me, hour):
     done = stories_posted_today(me, day)
     if done is None:
         return
+    # Radha 12/20: Instagram's list can lag behind (and leaves out Stories she deleted), which made the robot re-post the
+    # same Stories. Count what THIS run already posted too, and never post one twice.
+    mark = pathlib.Path(f"/tmp/4us-stories-{day}")
+    done = max(done, int(mark.read_text() or 0) if mark.exists() else 0)
     if done >= due:
         print(f"Stories up to date ({done} of {len(stories)})"); return
     for idx in range(done, min(due, done + (1 if due - done > per else per))):
         try:
             post_one_story(day, man, me, idx)
+            mark.write_text(str(idx + 1))
         except SystemExit as e:                     # one bad Story must not block the rest
             name = stories[idx]
             print("Story failed:", name, str(e)[:200])
@@ -177,6 +182,7 @@ def post_story(day, man, me, hour):
                 print("posting its still picture instead:", still)
                 man["stories"][idx] = still
                 post_one_story(day, man, me, idx)
+                mark.write_text(str(idx + 1))
 
 def post_one_story(day, man, me, idx, folder=None):
     stories = man.get("stories", [])
