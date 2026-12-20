@@ -55,12 +55,12 @@ def already_posted(marker, me):
     return any(marker in (m.get("caption") or "") for m in media)
 
 APPROVE_URL = os.environ.get("APPROVE_URL", "https://script.google.com/macros/s/AKfycbzuC9xOXTgU1VC-r_2gywqym7rI1M189WLcGsRrhyF980_gMJ1RvA_Ar_MdHSawdqFY/exec")
-FALLBACK_HOUR = int(os.environ.get("CAROUSEL_FALLBACK_HOUR", "14"))
+FALLBACK_HOUR = int(os.environ.get("CAROUSEL_FALLBACK_HOUR", "11"))
 
 def carousel_ok(day, now):
     if (pathlib.Path(__file__).parent / f"CAROUSEL_HOLD_{day}").exists():   # held while a rebuilt carousel is checked
         print("carousel held for", day); return False
-    """Radha 12/16: the day's carousel posts once she taps Approve in the hub; with no tap it posts at 2 PM as built."""
+    """Radha 12/16: the day's carousel posts once she taps Approve in the hub; with no tap it posts at 11 AM as built (was 2 PM until Dec 20)."""
     if now.hour >= FALLBACK_HOUR:
         return True
     try:
@@ -230,7 +230,7 @@ def finish(mode, me):
         if carousel_ok(day, now):
             post_carousels(day, man, me["user_id"])
     elif mode == "story":
-        if now.hour >= 9 and carousel_ok(day, now):   # Radha 12/16: carousel waits for her Approve in the hub, or goes out at 2 PM as built
+        if now.hour >= 9 and carousel_ok(day, now):   # Radha 12/16: carousel waits for her Approve in the hub, or goes out at 11 AM as built
             post_carousels(day, man, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
 
