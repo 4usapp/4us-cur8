@@ -81,7 +81,7 @@ def load_handles():
     try:
         for r in list(csv.reader(io.StringIO(get(HANDLES_CSV).decode("utf-8"))))[1:]:
             if len(r) >= 5 and r[0].startswith("explore:") and re.match(r"^@[A-Za-z0-9._]{2,30}$", r[4].strip()) \
-                    and r[4].strip()[1:].lower() not in ("property", "venue", "location", "tba", "tbd", "rsvp", "tickets", "linkinbio", "bio", "everyone", "here", "instagram", "events"):   # Radha 12/20: not real names
+                    and r[4].strip()[1:].lower() not in ("property", "context", "type", "media", "import", "venue", "location", "tba", "tbd", "rsvp", "tickets", "linkinbio", "bio", "everyone", "here", "instagram", "events"):   # Radha 12/20: not real names
                 out[r[0][8:]] = r[4].strip().lower()
     except Exception as e:
         print("handles: skipped", e)

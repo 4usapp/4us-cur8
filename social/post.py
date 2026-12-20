@@ -73,7 +73,7 @@ def carousel_ok(day, now):
     return ok
 
 # Radha 12/20: words the flyer reader sometimes mistakes for an Instagram name ("SUNSET ROOFTOP @property").
-NOT_HANDLES = {"property", "venue", "location", "tba", "tbd", "rsvp", "tickets", "ticket", "link", "linkinbio", "bio",
+NOT_HANDLES = {"property", "context", "type", "media", "import", "venue", "location", "tba", "tbd", "rsvp", "tickets", "ticket", "link", "linkinbio", "bio",
                "everyone", "here", "instagram", "ig", "dm", "info", "events", "event", "party", "la", "losangeles"}
 
 def good_handle(h):
