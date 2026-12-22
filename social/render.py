@@ -79,8 +79,15 @@ TAG_FIXES = {"@poompoomtuesdaysla": "@poompoomtuesdayla", "@poompoomtuesday": "@
 CARRY_ON = dt.datetime.now(LA).date() >= dt.date(2026, 12, 23)   # Radha 12/22: don't change anything posting today
 
 # Radha 12/22: tags she confirmed for regulars; these always win
-TAG_BY_NAME = [("motown on mondays", "@mom_la"), ("taco tuesday", "@tasteofthecaribbeanla"), ("worth it wednesdays", "@dellthedirty"),
-               ("poom poom tuesday", "@poompoomtuesdayla"), ("r&b bingo tuesdays", "@thekidponyboy"), ("r&b rooftop thursdays", "@thekidponyboy")]
+TAG_BY_NAME = [("motown on mondays", ["@mom_la", "@theshortstopechopark"]),
+               ("taco tuesday", ["@tasteofthecaribbeanla", "@chefbernardjames", "@thepartyminister"]),
+               ("worth it wednesdays", ["@dellthedirty"]),
+               ("poom poom tuesday", ["@poompoomtuesdayla", "@elcidsunset"]),
+               ("r&b bingo tuesdays", ["@thekidponyboy"]), ("r&b rooftop thursdays", ["@thekidponyboy"])]
+TURN = dt.datetime.now(LA).date().toordinal()   # Radha 12/22: rotate who we tag so every host, venue and DJ gets seen
+def turn(tags):
+    tags = [t for i, t in enumerate(tags) if t and t not in tags[:i]]
+    return tags[TURN % len(tags)] if tags else ""
 
 def series_key(name, link=""):
     """Same weekly/repeat event = same key, so a tag found once carries to every week (Radha 12/22: Pum Pum, DJ Pony Boy)."""
@@ -105,18 +112,20 @@ def load_handles():
         for r in rows:   # first good tag wins for a series; one typed in by Radha (column F empty or "typed") is never overridden
             if len(r) >= 5 and good(r[4].strip()):
                 for k in {series_key(r[1], r[3] if len(r) > 3 else ""), series_key(r[1])}:
-                    known.setdefault(k, r[4].strip().lower())
+                    seen = known.setdefault(k, [])
+                    if r[4].strip().lower() not in seen:
+                        seen.append(r[4].strip().lower())
         for r in rows:
             if len(r) >= 2 and r[0].startswith("explore:"):
                 h = r[4].strip() if len(r) >= 5 else ""
-                pinned = next((t for k, t in TAG_BY_NAME if k in r[1].lower()), "") if CARRY_ON else ""
+                pinned = next((turn(t) for k, t in TAG_BY_NAME if re.sub(r"[^a-z&]+", " ", r[1].lower()).strip().startswith(k)), "") if CARRY_ON else ""
                 if pinned:
                     out[r[0][8:]] = pinned
                     continue
                 if good(h):
                     out[r[0][8:]] = TAG_FIXES.get(h.lower(), h.lower()) if CARRY_ON else h.lower()
                 elif CARRY_ON:
-                    h = known.get(series_key(r[1], r[3] if len(r) > 3 else "")) or known.get(series_key(r[1]))
+                    h = turn(known.get(series_key(r[1], r[3] if len(r) > 3 else "")) or known.get(series_key(r[1])) or [])
                     if h:
                         out[r[0][8:]] = TAG_FIXES.get(h, h)
     except Exception as e:
