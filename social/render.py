@@ -196,8 +196,28 @@ def load_beats(tmp):
                 continue
             finally:
                 raw.unlink(missing_ok=True)
+        if f.get("name", "").startswith("Drop Box") and mostly_talking(done):   # Radha 12/22: Drop Box recordings that are talk, not music
+            print("beats: skipped (mostly talking)", f.get("name"))
+            continue
         out.append(done)
     return sorted(out)
+
+_TALK = {}
+def mostly_talking(track):
+    """Music keeps going; talking has many quiet gaps. True if over a quarter of the clip is near-silent quarter-seconds."""
+    import subprocess, array
+    if str(track) in _TALK:
+        return _TALK[str(track)]
+    try:
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(track), "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+                             capture_output=True).stdout
+        a = array.array("h", raw); n = 1000
+        e = sorted(sum(x * x for x in a[k:k + n:4]) / (n // 4) for k in range(0, len(a) - n, n))
+        talk = len(e) >= 20 and sum(1 for x in e if x < 0.05 * e[int(len(e) * .8)]) > len(e) / 4
+    except Exception:
+        talk = False
+    _TALK[str(track)] = talk
+    return talk
 
 def best_start(track, seconds=STORY_SECONDS):
     """Start each song at its strongest part: the loudest stretch, skipping the intro and the fade-out."""
