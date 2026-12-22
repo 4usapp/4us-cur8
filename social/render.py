@@ -72,6 +72,21 @@ def uri(path_or_bytes, mime):
     b = path_or_bytes if isinstance(path_or_bytes, bytes) else pathlib.Path(path_or_bytes).read_bytes()
     return f"data:{mime};base64,{base64.b64encode(b).decode()}"
 
+BAD_HANDLES = ("property", "name", "content", "context", "type", "media", "import", "venue", "location", "tba", "tbd", "rsvp",
+               "tickets", "linkinbio", "bio", "everyone", "here", "instagram", "events")
+
+TAG_FIXES = {"@poompoomtuesdaysla": "@poompoomtuesdayla", "@poompoomtuesday": "@poompoomtuesdayla"}   # Radha 12/22
+CARRY_ON = dt.datetime.now(LA).date() >= dt.date(2026, 12, 23)   # Radha 12/22: don't change anything posting today
+
+def series_key(name, link=""):
+    """Same weekly/repeat event = same key, so a tag found once carries to every week (Radha 12/22: Pum Pum, DJ Pony Boy)."""
+    m = re.search(r"eventbrite\.[a-z.]+/e/([a-z0-9-]+?)-(?:tickets-)?\d{6,}", link or "")
+    if m:
+        return "eb:" + m.group(1)
+    n = re.sub(r"\(.*?\)|[\"'‘’“”]", " ", (name or "").lower())
+    n = re.sub(r"\b(every|each|tuesdays?|nights?|the)\b|[^a-z0-9]+", " ", n)
+    return "nm:" + " ".join(n.split()[:5])
+
 def load_handles():
     if os.environ.get("HANDLES_JSON"):
         return json.loads(os.environ["HANDLES_JSON"])
@@ -79,10 +94,23 @@ def load_handles():
     if not HANDLES_CSV:
         return out
     try:
-        for r in list(csv.reader(io.StringIO(get(HANDLES_CSV).decode("utf-8"))))[1:]:
-            if len(r) >= 5 and r[0].startswith("explore:") and re.match(r"^@[A-Za-z0-9._]{2,30}$", r[4].strip()) \
-                    and r[4].strip()[1:].lower() not in ("property", "context", "type", "media", "import", "venue", "location", "tba", "tbd", "rsvp", "tickets", "linkinbio", "bio", "everyone", "here", "instagram", "events"):   # Radha 12/20: not real names
-                out[r[0][8:]] = r[4].strip().lower()
+        rows = list(csv.reader(io.StringIO(get(HANDLES_CSV).decode("utf-8"))))[1:]
+        bad = BAD_HANDLES if CARRY_ON else tuple(x for x in BAD_HANDLES if x not in ("name", "content"))   # today: exactly as before
+        good = lambda h: re.match(r"^@[A-Za-z0-9._]{2,30}$", h) and h[1:].lower() not in bad
+        known = {}
+        for r in rows:   # first good tag wins for a series; one typed in by Radha (column F empty or "typed") is never overridden
+            if len(r) >= 5 and good(r[4].strip()):
+                for k in {series_key(r[1], r[3] if len(r) > 3 else ""), series_key(r[1])}:
+                    known.setdefault(k, r[4].strip().lower())
+        for r in rows:
+            if len(r) >= 2 and r[0].startswith("explore:"):
+                h = r[4].strip() if len(r) >= 5 else ""
+                if good(h):
+                    out[r[0][8:]] = TAG_FIXES.get(h.lower(), h.lower()) if CARRY_ON else h.lower()
+                elif CARRY_ON:
+                    h = known.get(series_key(r[1], r[3] if len(r) > 3 else "")) or known.get(series_key(r[1]))
+                    if h:
+                        out[r[0][8:]] = TAG_FIXES.get(h, h)
     except Exception as e:
         print("handles: skipped", e)
     return out
@@ -137,7 +165,7 @@ def load_beats(tmp):
         print("beats: list failed", e); return []
     BEATS_CACHE.mkdir(parents=True, exist_ok=True)
     out, seen = [], set()
-    for f in files[:40]:
+    for f in sorted(files, key=lambda f: str(f.get("modified") or f.get("created") or ""), reverse=True)[:80]:
         key = (f.get("name"), f.get("size"))
         if key in seen:                      # same recording dropped twice: use it once
             continue
@@ -370,7 +398,29 @@ def plan_music(day, kind, names, beats):
     keep = [r for r in log if not (r["date"] == day.isoformat() and r["post"] == label)]
     with MUSIC_LOG.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=MUSIC_COLS); w.writeheader(); w.writerows(keep + rows)
+    music_status(day, beats, keep + rows)
     return plan
+
+MUSIC_STATUS = pathlib.Path(__file__).resolve().parent / "music-status.json"
+
+def music_status(day, beats, log):
+    """Radha 12/22: tell her when we're running low on music so she can send more. Read by the hub (Needs You)."""
+    try:
+        names = {b.name for b in beats}
+        tags = json.loads(MUSIC_TAGS.read_text()) if MUSIC_TAGS.exists() else {}
+        recent = {r["song"] for r in log if r["date"] >= (day - dt.timedelta(days=14)).isoformat()}
+        big = {r["song"] for r in log if r["post"] in BIG_LABELS and r["date"] >= (day - dt.timedelta(days=28)).isoformat()}
+        never = names - {r["song"] for r in log}
+        fresh = names - recent
+        weekend = {n for n in names if tags.get(n) is False} - big
+        low = len(fresh) < 7 or len(weekend) < 3
+        MUSIC_STATUS.write_text(json.dumps({
+            "checked": day.isoformat(), "songs": len(names), "never_used": len(never),
+            "not_used_2_weeks": len(fresh), "weekend_instrumentals_left": len(weekend), "low": low,
+            "message": (f"Send more music: {len(fresh)} songs not used in 2 weeks, "
+                        f"{len(weekend)} fresh instrumentals for the weekend post") if low else ""}, indent=1))
+    except Exception as e:
+        print("music status: skipped", e)
 
 def season_note(day):
     m, d = day.month, day.day
