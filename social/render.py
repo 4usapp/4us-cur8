@@ -78,6 +78,10 @@ BAD_HANDLES = ("property", "name", "content", "context", "type", "media", "impor
 TAG_FIXES = {"@poompoomtuesdaysla": "@poompoomtuesdayla", "@poompoomtuesday": "@poompoomtuesdayla"}   # Radha 12/22
 CARRY_ON = dt.datetime.now(LA).date() >= dt.date(2026, 12, 23)   # Radha 12/22: don't change anything posting today
 
+# Radha 12/22: tags she confirmed for regulars; these always win
+TAG_BY_NAME = [("motown on mondays", "@mom_la"), ("taco tuesday", "@tasteofthecaribbeanla"), ("worth it wednesdays", "@dellthedirty"),
+               ("poom poom tuesday", "@poompoomtuesdayla"), ("r&b bingo tuesdays", "@thekidponyboy"), ("r&b rooftop thursdays", "@thekidponyboy")]
+
 def series_key(name, link=""):
     """Same weekly/repeat event = same key, so a tag found once carries to every week (Radha 12/22: Pum Pum, DJ Pony Boy)."""
     m = re.search(r"eventbrite\.[a-z.]+/e/([a-z0-9-]+?)-(?:tickets-)?\d{6,}", link or "")
@@ -105,6 +109,10 @@ def load_handles():
         for r in rows:
             if len(r) >= 2 and r[0].startswith("explore:"):
                 h = r[4].strip() if len(r) >= 5 else ""
+                pinned = next((t for k, t in TAG_BY_NAME if k in r[1].lower()), "") if CARRY_ON else ""
+                if pinned:
+                    out[r[0][8:]] = pinned
+                    continue
                 if good(h):
                     out[r[0][8:]] = TAG_FIXES.get(h.lower(), h.lower()) if CARRY_ON else h.lower()
                 elif CARRY_ON:
@@ -114,6 +122,10 @@ def load_handles():
     except Exception as e:
         print("handles: skipped", e)
     return out
+
+TICKET_SITES = (r"eventbrite\.|posh\.vip|dice\.fm|ra\.co|tixr\.|seetickets\.|shotgun\.|ticketmaster\.|axs\.com|"
+                r"universe\.com|tix\.4us\.co|made\.4us\.co|4us\.co/e|stubsociety|opendate|givebutter|zeffy|ticketleap|"
+                r"ticketweb|etix\.|showclix|feverup|tock|hopin|withjoy|sweatpals|splashthat|ourhouse48th")
 
 def way_in(e):
     """One rule: Get tickets (paid), RSVP (free with a link), Pull up (walk-in, no link)."""
@@ -127,6 +139,10 @@ def way_in(e):
         return "Pull up"
     if re.search(r"partiful\.com|lu\.ma|luma\.com|rsvp", url, re.I):
         return "RSVP"
+    if re.search(r"opentable\.|resy\.com|sevenrooms\.|exploretock\.", url, re.I):   # Radha 12/22: backup links
+        return "Reserve a table"
+    if not re.search(TICKET_SITES, url, re.I):
+        return "More info"
     return "Get tickets"
 
 def clean(t):
