@@ -283,6 +283,16 @@ def post_promo(name, me):
     if not LIVE:
         print("LIVE_POSTING is off: would post promo", name); return
     site = f"{PROMO_SITE}/{name}"
+    if p.get("reel"):                                    # Radha 12/21: a one-off ad posted as a regular (unpaid) Reel
+        if (d / "POSTED").exists():
+            print("promo reel already went out (POSTED file)"); return
+        marker = p["caption"].split("\n")[0][:60]
+        if already_posted(marker, me):
+            print("promo reel already posted"); return
+        c = api("POST", f"{me}/media", media_type="REELS", video_url=f"{site}/{p['reel']}", caption=p["caption"], share_to_feed="true")
+        wait_ready(c["id"], tries=80)
+        print("posted promo reel", api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+        return
     marker = p["caption"].split("\n")[0][:60]
     if already_posted(marker, me):
         print("promo carousel already posted")
