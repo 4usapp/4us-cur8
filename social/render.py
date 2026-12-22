@@ -80,6 +80,7 @@ CARRY_ON = dt.datetime.now(LA).date() >= dt.date(2026, 12, 23)   # Radha 12/22: 
 
 # Radha 12/22: tags she confirmed for regulars; these always win
 TAG_BY_NAME = [("motown on mondays", ["@mom_la", "@theshortstopechopark"]),
+               ("monday night vibes", ["@mondaynightvibes"]),
                ("taco tuesday", ["@tasteofthecaribbeanla", "@chefbernardjames", "@thepartyminister"]),
                ("worth it wednesdays", ["@dellthedirty"]),
                ("poom poom tuesday", ["@poompoomtuesdayla", "@elcidsunset"]),
