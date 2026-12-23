@@ -1004,6 +1004,13 @@ def events_for(day):
         except Exception:
             continue
         if a <= s.date() <= b:
+            # Radha 12/23: when a day is built late, events that already ended are left out
+            try:
+                end = dt.datetime.fromisoformat((e.get("endAt") or "").replace("Z", "+00:00")) if e.get("endAt") else s + dt.timedelta(hours=4)
+                if end < dt.datetime.now(LA):
+                    continue
+            except Exception:
+                pass
             e["_start"] = s
             evs.append(e)
     return sorted(evs, key=lambda e: e["_start"])
