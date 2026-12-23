@@ -99,6 +99,8 @@ def series_key(name, link=""):
     n = re.sub(r"\b(every|each|tuesdays?|nights?|the)\b|[^a-z0-9]+", " ", n)
     return "nm:" + " ".join(n.split()[:5])
 
+HANDLES_BY_NAME = {}
+
 def load_handles():
     if os.environ.get("HANDLES_JSON"):
         return json.loads(os.environ["HANDLES_JSON"])
@@ -129,6 +131,10 @@ def load_handles():
                     h = turn(known.get(series_key(r[1], r[3] if len(r) > 3 else "")) or known.get(series_key(r[1])) or [])
                     if h:
                         out[r[0][8:]] = TAG_FIXES.get(h, h)
+        for k, tags in known.items():   # Radha 12/23: events read straight from the 4Us database carry no explore id
+            h = turn(tags)
+            if h:
+                HANDLES_BY_NAME[k] = TAG_FIXES.get(h, h)
     except Exception as e:
         print("handles: skipped", e)
     return out
@@ -612,6 +618,11 @@ def render(day, out, events, handles):
         local = HERE / "flyers" / f"{e.get('id', '')}.jpg"   # Radha 12/18: a flyer saved here is used when Explore doesn't have one yet
         if not art and not e.get("artwork") and e.get("id") and local.exists():
             art = uri(local.read_bytes(), "image/jpeg")
+        if not art and e.get("_image"):   # Radha 12/23: flyer saved in 4Us storage (already auto-cropped)
+            try:
+                art = uri(get(e["_image"]), "image/jpeg")
+            except Exception as err:
+                print("no flyer:", e.get("title"), err)
         if not art and e.get("artwork"):
             try:
                 art = uri(get("https://explore.4us.co" + e["artwork"]["url"]), "image/jpeg")
@@ -621,7 +632,7 @@ def render(day, out, events, handles):
             continue
         items.append({"id": e.get("id", ""), "title": clean(e["title"]), "time": hm(e["_start"]), "day": fmt_short(e["_start"].date()),
                       "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
-                      "handle": handles.get(e.get("id", ""), ""), "art": art, "hour": e["_start"].hour})
+                      "handle": handles.get(e.get("id", ""), "") or HANDLES_BY_NAME.get(series_key(e.get("title"), e.get("ticketUrl") or ""), "") or HANDLES_BY_NAME.get(series_key(e.get("title")), ""), "art": art, "hour": e["_start"].hour})
     items = dedupe(items)
     man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
     with sync_playwright() as p:
@@ -951,9 +962,41 @@ pre{{white-space:pre-wrap;background:#101C2D;padding:16px;border-radius:12px}}</
     print(json.dumps({"date": day.isoformat(), "events": len(items), "carousel": len(man["carousel"]), "stories": len(man["stories"])}))
     return man
 
+# Radha 12/23: the old explore.4us.co server went down and nothing posted. Events now come from the 4Us database
+# (Supabase) when the old feed doesn't answer; only public, published events (same rule as the app).
+SB_URL = "https://gcjzdqdzbodxauoafsib.supabase.co"
+SB_KEY = os.environ.get("SUPABASE_PUBLIC_KEY", "")
+FLYER_OK = re.compile(r"^https://(gcjzdqdzbodxauoafsib\.supabase\.co/storage/v1/object/public/|img\.evbuc\.com/|cdn\.evbuc\.com/|"
+                      r"dice-media\.imgix\.net/|images\.discotech\.me/|([a-z0-9-]+\.)?posh\.vip/)")
+
+def supabase_feed(a, b):
+    lo = dt.datetime.combine(a, dt.time(0), LA).astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    hi = dt.datetime.combine(b + dt.timedelta(days=1), dt.time(4), LA).astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    q = urllib.parse.urlencode([("select", "id,title,venue,address,starts_at,ends_at,external_link,kind,free,description,image_url"),
+                                ("status", "eq.published"), ("visibility", "eq.public"),
+                                ("starts_at", "gte." + lo), ("starts_at", "lt." + hi), ("order", "starts_at"), ("limit", "500")])
+    req = urllib.request.Request(f"{SB_URL}/rest/v1/events?{q}", headers={"apikey": SB_KEY, "User-Agent": "4Us-social/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rows = json.loads(r.read())
+    out = []
+    for x in rows:
+        img = x.get("image_url") or ""
+        out.append({"id": "sb" + str(x["id"]), "title": x.get("title") or "", "startAt": x["starts_at"], "endAt": x.get("ends_at"),
+                    "venue": x.get("venue") or "", "address": x.get("address") or "", "description": x.get("description") or "",
+                    "ticketUrl": x.get("external_link") or "", "kind": "free" if x.get("free") else (x.get("kind") or ""),
+                    "_image": img if FLYER_OK.match(img) else None})
+    print("events from the 4Us database:", len(out))
+    return {"events": out}
+
 def events_for(day):
     a, b = window(day, KIND)
-    feed = json.loads(get(FEED))
+    try:
+        feed = json.loads(get(FEED))
+        if not feed.get("events"):
+            raise ValueError("empty feed")
+    except Exception as err:
+        print("old Explore feed not answering (", err, "): using the 4Us database")
+        feed = supabase_feed(a, b)
     evs = []
     for e in feed.get("events", []):
         try:

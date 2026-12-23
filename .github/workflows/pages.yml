@@ -32,6 +32,8 @@ jobs:
         env:
           BEATS_URL: https://script.google.com/macros/s/AKfycbycAmeoXoLQbf9zC4lv7hCwMNFWp4coS2ZkLdGxXdW1MgIKmqdFk7YbKsf6zFEKEazO/exec
           HANDLES_CSV: https://docs.google.com/spreadsheets/d/e/2PACX-1vRAWf9F3G1dNN7bqXMWeoYY1vxXfYUeYyuTyKyd466TVZZiNfDEBAQUZYqeiewyYGNyn3FnyXFPrsjx/pub?gid=73106961&single=true&output=csv
+          # Radha 12/23: events come from the 4Us database when the old Explore feed is down (public read-only app key, same as the app)
+          SUPABASE_PUBLIC_KEY: sb_publishable_RaOkJKsAoqUbhi4ZqEogRw_gMptuEcr
         run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           pip install -q playwright faster-whisper "numpy>=2,<3" "opencv-python-headless>=4.10,<6" "pillow>=11,<14"
