@@ -1,0 +1,2 @@
+# Radha 12/22: one-off posts at an exact time (LA). One line each: date  time  mode
+# Example: 2026-12-24 17:00 promo:holiday-ad

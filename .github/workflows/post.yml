@@ -7,10 +7,7 @@ on:
         default: check
   schedule:
     # daily roll call + Stories now run from daily.yml (one all-day run that posts on time)
-    - cron: "11 19,20 * * 4"           # Thursday ~12:11 PM LA: weekend roll call
-    - cron: "11 19,20 * * 1"           # Monday ~12:11 PM LA: coming up (next 2 weeks)
     - cron: "23 18,19 * * *"           # ~11:23 AM LA: today's Threads post from the content calendar
-    - cron: "7 1,2 23 12 *"            # Tue Dec 22 ~5:07 PM LA: Drop Box ad as a regular Reel (one time, Radha 12/21)
 permissions:
   contents: read
 concurrency:
