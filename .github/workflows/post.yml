@@ -5,9 +5,7 @@ on:
       mode:
         description: "check, carousel, story, weekend, ahead, threads or threads-check"
         default: check
-  schedule:
-    # daily roll call + Stories now run from daily.yml (one all-day run that posts on time)
-    - cron: "23 18,19 * * *"           # ~11:23 AM LA: today's Threads post from the content calendar
+  # Radha 12/22: no GitHub timer. Everything timed runs inside daily.yml, which the Pi starts at 4:05 AM.
 permissions:
   contents: read
 concurrency:

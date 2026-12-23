@@ -3,8 +3,6 @@ name: Renew Threads key
 # encrypted in social/threads_token.enc (THREADS_KEY_PASS unlocks it), so it never expires.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 11 * * 1"   # Monday ~3:17 AM LA
 permissions:
   contents: write
 concurrency:

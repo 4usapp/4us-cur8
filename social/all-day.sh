@@ -15,6 +15,11 @@ while :; do
     NOW=$(TZ=America/Los_Angeles date +%H%M); DOW=$(TZ=America/Los_Angeles date +%u); TODAY=$(TZ=America/Los_Angeles date +%F)
     due() { [ "$NOW" -ge "$1" ] && [ "$NOW" -lt $(( $1 + 200 )) ]; }      # from the set time until 2 hours after
     if [ -z "$AHEAD_TRIED" ] && [ "$DOW" = 1 ] && due 1211; then AHEAD_TRIED=1; python social/post.py ahead || echo "coming-up post failed"; fi
+    # Threads: every 3 days at 11:23 AM (same steady count as before)
+    if [ -z "$THREADS_TRIED" ] && due 1123 && [ $(( $(date +%s) / 86400 % 3 )) = 0 ] && [ -n "$THREADS_KEY_PASS" ] && [ -f social/threads_token.enc ]; then
+      THREADS_TRIED=1
+      ( THREADS_TOKEN=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -A -pass env:THREADS_KEY_PASS -in social/threads_token.enc) && echo "::add-mask::$THREADS_TOKEN" && export THREADS_TOKEN && python social/threads.py post ) || echo "Threads post failed"
+    fi
     if [ -f social/timed-posts.txt ]; then
       while read -r D T M; do
         case "$D" in ''|\#*) continue ;; esac
