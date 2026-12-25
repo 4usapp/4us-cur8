@@ -293,6 +293,21 @@ def post_promo(name, me):
         wait_ready(c["id"], tries=80)
         print("posted promo reel", api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
         return
+    if p.get("stories_only"):                            # Radha 12/24: a Stories-only set, each Story with its own tags
+        if (d / "STORIES_POSTED").exists():
+            print("promo Stories already went out"); return
+        for s in p["stories"]:
+            base = {"media_type": "STORIES", "video_url": f"{site}/{s['file']}"}
+            tags = [{"username": h.lstrip("@")} for h in s.get("tags", [])]
+            try:
+                c = api("POST", f"{me}/media", **base, user_tags=json.dumps(tags)) if tags else api("POST", f"{me}/media", **base)
+            except SystemExit as e:
+                print("tags rejected, posting without them:", str(e)[:200])
+                c = api("POST", f"{me}/media", **base)
+            wait_ready(c["id"], tries=80)
+            print("posted promo story", s["file"], api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+            time.sleep(20)
+        return
     marker = p["caption"].split("\n")[0][:60]
     if already_posted(marker, me):
         print("promo carousel already posted")

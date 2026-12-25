@@ -10,6 +10,8 @@ def main():
         print("promo music: no songs cached, Stories stay silent"); return
     for promo in sorted((pathlib.Path(__file__).parent / "promo").glob("*/promo.json")):
         d = promo.parent; p = json.loads(promo.read_text())
+        if p.get("stories_only"):   # Radha 12/24: these Stories already carry their own songs
+            continue
         track = beats[sum(map(ord, d.name)) % len(beats)]
         at = render.intro_end(track) if hasattr(render, "intro_end") else 0
         for name in p.get("stories", []):
