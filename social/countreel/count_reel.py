@@ -123,6 +123,7 @@ def base_event(i, e):
         ctext(d, ty, ln, f(XB, 54), CREAM, 3, (6, 12, 34)); ty += 66
     v = (e['venue'] or '').split(',')[0][:38]
     ctext(d, ty + 10, (v + '  ·  ' if v else '') + day(e['starts_at']), f(B, 38), GOLD)
+    if e.get('handle'): ctext(d, ty + 62, e['handle'], f(XB, 40), (150, 210, 255))
     return im
 
 def card(e):

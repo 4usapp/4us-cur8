@@ -13,6 +13,14 @@ req = urllib.request.Request("https://gcjzdqdzbodxauoafsib.supabase.co/rest/v1/e
 ev = json.loads(urllib.request.urlopen(req, timeout=30).read())
 BLOCK = re.compile(r"\b(topless|strip ?club|stripper|gentlem[ae]n.?s club|xxx|nude|twerk|male revue|exotic)", re.I)
 skip = [s.strip().lower() for s in os.environ.get("SKIP", "").split(";") if s.strip()]
+# Organizer handles from that day's Stories plan (the robot's handle list); tagged events go first (Radha 12/26)
+hmap = {}
+try:
+    man = json.loads(urllib.request.urlopen(f"https://cur8.4us.co/social/preview/{day.isoformat()}/manifest.json", timeout=30).read())
+    for e in man.get("events", []):
+        if e.get("handle"): hmap[re.sub(r"[^a-z0-9]", "", e["title"].lower())[:18]] = e["handle"]
+except Exception as err:
+    print("no handle list:", err)
 seen, out = set(), []
 for e in ev:
     k = re.sub(r"[^a-z0-9]", "", e["title"].lower())[:18]
@@ -29,6 +37,11 @@ for e in ev:
         print("text-only screenshot, left out:", e["title"]); continue
     seen.add(k); fn = f"g{len(out):03d}.jpg"; Image.open(io.BytesIO(data)).convert("RGB").save(fn, quality=92)
     t = re.split(r"\s+[@|\[(]|\s+[-–—~]\s+", e["title"])[0].strip()
-    out.append({"title": t, "venue": e["venue"], "starts_at": e["starts_at"], "file": fn})
+    out.append({"title": t, "venue": e["venue"], "starts_at": e["starts_at"], "file": fn, "handle": hmap.get(k, "")})
+out.sort(key=lambda e: 0 if e["handle"] else 1)
+for i, e in enumerate(out):
+    new = f"g{i:03d}.jpg"; os.rename(e["file"], new + ".tmp"); e["file"] = new + ".tmp"
+for e in out:
+    os.rename(e["file"], e["file"][:-4]); e["file"] = e["file"][:-4]
 json.dump(out, open("reel.json", "w"), indent=1)
 print("events:", len(out))

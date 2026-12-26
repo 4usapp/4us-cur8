@@ -302,7 +302,7 @@ def post_promo(name, me):
         kids = []
         for sl in p["slides"]:
             base = {"media_type": "VIDEO", "video_url": f"{site}/{sl['file']}", "is_carousel_item": "true"}
-            tags = [{"username": h.lstrip("@"), "x": 0.5, "y": 0.85} for h in sl.get("tags", [])]
+            tags = [{"username": h.lstrip("@")} for h in sl.get("tags", [])]   # video slides: no tag position
             try:
                 c = api("POST", f"{me}/media", **base, user_tags=json.dumps(tags)) if tags else api("POST", f"{me}/media", **base)
             except SystemExit as e:
