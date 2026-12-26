@@ -6,6 +6,7 @@ on:
       day: { description: "YYYY-MM-DD (LA)", required: true }
       since: { description: "only events starting after HH:MM", default: "00:00" }
       skip: { description: "titles to leave out, separated by ;", default: "" }
+      first: { description: "titles to put first, in order, separated by ;", default: "" }
 permissions:
   contents: write
 jobs:
@@ -18,6 +19,7 @@ jobs:
         env:
           SUPABASE_PUBLIC_KEY: sb_publishable_RaOkJKsAoqUbhi4ZqEogRw_gMptuEcr
           SKIP: ${{ github.event.inputs.skip }}
+          FIRST: ${{ github.event.inputs.first }}
           DAY: ${{ github.event.inputs.day }}
           SINCE: ${{ github.event.inputs.since }}
         run: |

@@ -38,7 +38,13 @@ for e in ev:
     seen.add(k); fn = f"g{len(out):03d}.jpg"; Image.open(io.BytesIO(data)).convert("RGB").save(fn, quality=92)
     t = re.split(r"\s+[@|\[(]|\s+[-–—~]\s+", e["title"])[0].strip()
     out.append({"title": t, "venue": e["venue"], "starts_at": e["starts_at"], "file": fn, "handle": hmap.get(k, "")})
-out.sort(key=lambda e: 0 if e["handle"] else 1)
+first = [x.strip().lower() for x in os.environ.get("FIRST", "").split(";") if x.strip()]   # Radha picks who leads
+def rank(e):
+    t = e["title"].lower()
+    for i, f in enumerate(first):
+        if f in t: return (0, i)
+    return (1 if e["handle"] else 2, 0)
+out.sort(key=rank)
 for i, e in enumerate(out):
     new = f"g{i:03d}.jpg"; os.rename(e["file"], new + ".tmp"); e["file"] = new + ".tmp"
 for e in out:
