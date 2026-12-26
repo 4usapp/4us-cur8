@@ -1,0 +1,32 @@
+name: Count Reel (N events in N seconds)
+# Radha 12/26: built by hand when a day has more than 20 events. Makes the video only; nothing is posted.
+on:
+  workflow_dispatch:
+    inputs:
+      day: { description: "YYYY-MM-DD (LA)", required: true }
+      since: { description: "only events starting after HH:MM", default: "00:00" }
+      skip: { description: "titles to leave out, separated by ;", default: "" }
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-freefont-ttf > /dev/null && pip install -q pillow numpy
+      - name: Build
+        env:
+          SUPABASE_PUBLIC_KEY: sb_publishable_RaOkJKsAoqUbhi4ZqEogRw_gMptuEcr
+          SKIP: ${{ github.event.inputs.skip }}
+          DAY: ${{ github.event.inputs.day }}
+          SINCE: ${{ github.event.inputs.since }}
+        run: |
+          mkdir -p out && cd out
+          python ../social/countreel/fetch.py "$DAY" "$SINCE"
+          mkdir -p f
+          cp "$(fc-list | grep -i 'Inter.*ExtraBold' | head -1 | cut -d: -f1)" f/Inter-ExtraBold.otf
+          cp "$(fc-list | grep -i 'Inter' | grep -iv 'extra\|semi' | grep -i 'bold' | head -1 | cut -d: -f1)" f/Inter-Bold.otf
+          export FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO=../social/countreel/logo.png REEL_JSON=reel.json
+          python ../social/countreel/count_reel.py reel.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: count-reel, path: out/reel.mp4 }
