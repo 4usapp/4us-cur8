@@ -67,6 +67,7 @@ def gift_sprite(size, col, rib, lid_off=0, lid_rot=0):
     lid = lid.rotate(lid_rot, expand=True, resample=Image.BICUBIC)
     im.alpha_composite(lid, (cx - lid.width // 2, base - h - lid.height + 6 - int(lid_off)))
     return im
+GIFTS = os.environ.get('GIFTS') == '1'
 CONF_COLS = [GOLD, (255, 90, 90), BLUE, CREAM, (120, 230, 160)]
 def gifts(im, t, t0, spots):
     # Boxing Day: gift boxes bounce up, the lids pop off and confetti bursts out
@@ -112,7 +113,7 @@ def base_event(i, e):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     ctext(d, 120, HEAD, f(XB, 38), CREAM)
     ctext(d, 178, f'{i + 1}', f(XB, 150), GOLD, 6, (6, 12, 34))
-    pill = 'BOXING DAY · TONIGHT IN LA'; pw = d.textlength(pill, font=f(XB, 32))
+    pill = os.environ.get('PILL', 'TODAY IN LA'); pw = d.textlength(pill, font=f(XB, 32))
     d.rounded_rectangle([(W - pw) / 2 - 24, 372, (W + pw) / 2 + 24, 424], radius=26, fill=(214, 40, 48))
     ctext(d, 379, pill, f(XB, 32), CREAM)
     w = d.textlength(f'{i + 1}', font=f(XB, 150))
@@ -148,9 +149,9 @@ for fr in range(total):
         im = network(BG.copy(), t); d = ImageDraw.Draw(im); u = t / INTRO
         a = ease(u / 0.25)
         ctext(d, 640 + 40 * (1 - a), f'{N} LA', f(XB, 150), GOLD, 6, (6, 12, 34))
-        ctext(d, 810 + 40 * (1 - a), 'events tonight', f(XB, 96), CREAM, 4, (6, 12, 34))
+        ctext(d, 810 + 40 * (1 - a), os.environ.get('INTRO_SUB', 'events today'), f(XB, 96), CREAM, 4, (6, 12, 34))
         if u > 0.25: ctext(d, 940, f'in {N} seconds', f(SERIF, 104), CREAM)
-        if u > 0.25: ctext(d, 520, 'Boxing Day', f(SERIF, 96), GOLD, 4, (6, 12, 34))
+        if u > 0.25: ctext(d, 520, os.environ.get('INTRO_TOP', 'Today in LA'), f(SERIF, 96), GOLD, 4, (6, 12, 34))
         if u > 0.6: ctext(d, 1130, 'GO!', f(XB, 120), GOLD, 5, (6, 12, 34))
     elif t < INTRO + N * PER:
         k = int((t - INTRO) / PER); u = (t - INTRO - k * PER) / PER
@@ -186,10 +187,10 @@ for fr in range(total):
         lg = LOGO.resize((int(420 * (0.8 + 0.2 * a)), int(420 * (0.8 + 0.2 * a) * LOGO.height / LOGO.width)), Image.LANCZOS)
         if a > 0: im.paste(lg, ((W - lg.width) // 2, 640 - lg.height // 2), lg.point(lambda v: v) if False else lg)
         if u > 0.2: ctext(d, 980, f'All {N} are on the 4Us app', f(XB, 62), CREAM, 3, (6, 12, 34))
-        if u > 0.35: ctext(d, 1070, 'Boxing Day · Tonight in LA', f(SERIF, 72), GOLD)
+        if u > 0.35: ctext(d, 1070, os.environ.get('OUTRO_LINE', 'Today in LA'), f(SERIF, 72), GOLD)
         if u > 0.5: ctext(d, 1200, 'Save this · Send it to your crew', f(B, 46), (210, 225, 255))
-    if t < INTRO + 0.4: gifts(im, t, 0.0, [(220, 1500, 190, (214, 40, 48)), (540, 1560, 230, (40, 120, 220)), (860, 1500, 190, (30, 150, 90))])
-    if t > TOT - OUTRO: gifts(im, t, TOT - OUTRO + 0.2, [(260, 1560, 170, (214, 40, 48)), (820, 1560, 170, (40, 120, 220))])
+    if GIFTS and t < INTRO + 0.4: gifts(im, t, 0.0, [(220, 1500, 190, (214, 40, 48)), (540, 1560, 230, (40, 120, 220)), (860, 1500, 190, (30, 150, 90))])
+    if GIFTS and t > TOT - OUTRO: gifts(im, t, TOT - OUTRO + 0.2, [(260, 1560, 170, (214, 40, 48)), (820, 1560, 170, (40, 120, 220))])
     p.stdin.write(im.convert('RGB').tobytes())
 p.stdin.close(); p.wait()
 print('events', N, 'seconds', round(total / FPS, 1))

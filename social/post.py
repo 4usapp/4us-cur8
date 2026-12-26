@@ -265,9 +265,32 @@ def finish(mode, me):
         if carousel_ok(day, now):
             post_carousels(day, man, me["user_id"])
     elif mode == "story":
-        if now.hour >= 9 and carousel_ok(day, now):   # Radha 12/16: carousel waits for her Approve in the hub, or goes out at 11 AM as built
-            post_carousels(day, man, me["user_id"])
+        # Radha 12/26: no more daily carousels on the grid. The day's events go out as ONE Reel (Reels tab only, not the grid),
+        # after her Approve in the hub or at 11 AM, and as single-event Stories tagging each organizer.
+        if now.hour >= 9 and carousel_ok(day, now):
+            post_daily_reel(day, me["user_id"])
         post_story(day, man, me["user_id"], now.hour)
+
+def post_daily_reel(day, me):
+    mark = pathlib.Path(f"/tmp/4us-daily-reel-{day}")
+    if mark.exists():
+        return
+    try:
+        evs = json.loads(urllib.request.urlopen(f"{SITE}/{day}/count-reel.json?t={int(time.time())}", timeout=30).read())
+    except Exception as e:
+        print("no daily Reel built for", day, str(e)[:100]); return
+    n = len(evs)
+    head = f"{n} LA events today in {n} seconds"
+    if already_posted(head[:60], me):
+        mark.write_text("1"); print("daily Reel already posted"); return
+    lines = [f"🔸 {x['title']} {x['handle']}".rstrip() for x in evs if x.get("handle")][:20]
+    cap = (f"{head} ✨\nEvery one is on the 4Us app. Save this and send it to your crew 👇\n\n" + "\n".join(lines) +
+           "\n\nThrowing something? Drop it in the Box: link in bio.\n\n#Made4Us #WhereCultureConnects #LAevents #BlackLA")
+    c = api("POST", f"{me}/media", media_type="REELS", video_url=f"{SITE}/{day}/count-reel.mp4", caption=cap,
+            share_to_feed="false", thumb_offset="900")
+    wait_ready(c["id"], tries=80)
+    print("posted daily Reel", api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+    mark.write_text("1")
 
 PROMO_SITE = os.environ.get("PROMO_SITE", "https://cur8.4us.co/social/promo")
 

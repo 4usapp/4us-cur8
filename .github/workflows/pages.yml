@@ -58,6 +58,26 @@ jobs:
             "<body style='background:#080F1D;color:#F5F8FF;font:18px system-ui;padding:24px'><h1>4Us posts preview</h1>"
             + "".join(f"<p><a style='color:#FFD477' href='{x}/'>{html.escape(x)}</a></p>" for x in days))
           PY
+      - name: Today's events Reel (Radha 12/26 - posts to the Reels tab only, not the grid)
+        continue-on-error: true
+        env:
+          SUPABASE_PUBLIC_KEY: sb_publishable_RaOkJKsAoqUbhi4ZqEogRw_gMptuEcr
+        run: |
+          sudo apt-get install -y -qq fonts-inter fonts-freefont-ttf > /dev/null 2>&1 || true
+          DAY=$(TZ=America/Los_Angeles date +%F); OUT="$PWD/social/preview/$DAY"; mkdir -p "$OUT"
+          if [ ! -f "$OUT/count-reel.mp4" ]; then
+            T=$(mktemp -d); cd "$T"
+            python "$GITHUB_WORKSPACE/social/countreel/fetch.py" "$DAY" "00:00" && N=$(python -c "import json;print(len(json.load(open('reel.json'))))")
+            if [ "${N:-0}" -ge 5 ]; then
+              mkdir -p f
+              cp "$(fc-list | grep -i 'Inter.*ExtraBold' | head -1 | cut -d: -f1)" f/Inter-ExtraBold.otf
+              cp "$(fc-list | grep -i 'Inter' | grep -iv 'extra\|semi' | grep -i 'bold' | head -1 | cut -d: -f1)" f/Inter-Bold.otf
+              FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO="$GITHUB_WORKSPACE/social/countreel/logo.png" REEL_JSON=reel.json \
+                python "$GITHUB_WORKSPACE/social/countreel/count_reel.py" "$OUT/count-reel.mp4"
+              python -c "import json;e=json.load(open('reel.json'));json.dump([{'title':x['title'],'handle':x.get('handle','')} for x in e],open('$OUT/count-reel.json','w'))"
+            fi
+            cd "$GITHUB_WORKSPACE"
+          fi
       - name: Songs under one-off promo Stories (social/promo/*)
         continue-on-error: true
         run: python social/promo_music.py

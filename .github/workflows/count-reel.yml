@@ -28,6 +28,7 @@ jobs:
           mkdir -p f
           cp "$(fc-list | grep -i 'Inter.*ExtraBold' | head -1 | cut -d: -f1)" f/Inter-ExtraBold.otf
           cp "$(fc-list | grep -i 'Inter' | grep -iv 'extra\|semi' | grep -i 'bold' | head -1 | cut -d: -f1)" f/Inter-Bold.otf
+          export PILL='BOXING DAY · TONIGHT IN LA' INTRO_TOP='Boxing Day' INTRO_SUB='events tonight' OUTRO_LINE='Boxing Day · Tonight in LA' GIFTS=1
           export FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO=../social/countreel/logo.png REEL_JSON=reel.json
           python ../social/countreel/count_reel.py reel.mp4
       - name: Save it where Radha can preview it (cur8.4us.co/social/promo/count-reel/<day>.mp4); nothing is posted
