@@ -293,6 +293,27 @@ def post_promo(name, me):
         wait_ready(c["id"], tries=80)
         print("posted promo reel", api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
         return
+    if p.get("video_carousel"):                          # Radha 12/26: carousel of video slides, each with its own tags
+        if (d / "POSTED").exists():
+            print("promo carousel already went out (POSTED file)"); return
+        marker = p["caption"].split("\n")[0][:60]
+        if already_posted(marker, me):
+            print("promo carousel already posted"); return
+        kids = []
+        for sl in p["slides"]:
+            base = {"media_type": "VIDEO", "video_url": f"{site}/{sl['file']}", "is_carousel_item": "true"}
+            tags = [{"username": h.lstrip("@"), "x": 0.5, "y": 0.85} for h in sl.get("tags", [])]
+            try:
+                c = api("POST", f"{me}/media", **base, user_tags=json.dumps(tags)) if tags else api("POST", f"{me}/media", **base)
+            except SystemExit as e:
+                print("tag refused, slide without it:", str(e)[:200]); c = api("POST", f"{me}/media", **base)
+            kids.append(c["id"])
+        for k in kids:
+            wait_ready(k, tries=80)
+        car = api("POST", f"{me}/media", media_type="CAROUSEL", children=",".join(kids), caption=p["caption"])
+        wait_ready(car["id"])
+        print("posted promo carousel", api("POST", f"{me}/media_publish", creation_id=car["id"]).get("id"))
+        return
     if p.get("stories_only"):                            # Radha 12/24: a Stories-only set, each Story with its own tags
         if (d / "STORIES_POSTED").exists():
             print("promo Stories already went out"); return
