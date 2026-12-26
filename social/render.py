@@ -429,6 +429,32 @@ def plan_music(day, kind, names, beats):
         fresh = [b for b in order if b.name not in used]
         if fresh:
             order, log = fresh, []       # start the fresh song from its top (Story reuse is fine)
+    if kind not in BIG_POSTS and order:   # Radha 12/26: no song twice in a row; each Story gets a different song,
+        last_used = {}                    # the ones used longest ago (or never) first; a second pass only on very big days
+        last_end = {}
+        for r in log:
+            last_used[r["song"]] = r["date"]
+            last_end[r["song"]] = float(r["to_sec"])
+        songs = sorted(order, key=lambda b: (last_used.get(b.name, ""), b.name.lower()))
+        plan, rows, k = [], [], 0
+        start_at = {b.name: (last_end.get(b.name, 0.0) if last_end.get(b.name, 0.0) + 20 < lens[b.name] else 0.0) for b in songs}
+        for n in names:
+            need = 9.0 if n.endswith(".mp4") else float(STORY_SECONDS)
+            for _ in range(len(songs)):
+                b = songs[k % len(songs)]; k += 1
+                pos = start_at[b.name] or float(intro_end(b))
+                if pos + need > lens[b.name]:
+                    pos = float(intro_end(b))
+                if pos + need <= lens[b.name]:
+                    break
+            plan.append((b, pos, need))
+            rows.append({"date": day.isoformat(), "post": label, "story": n, "song": b.name, "from_sec": f"{pos:.0f}", "to_sec": f"{pos + need:.0f}"})
+            start_at[b.name] = pos + need + 30          # next time this song comes up, a later part of it
+        keep = [r for r in log if not (r["date"] == day.isoformat() and r["post"] == label)]
+        with MUSIC_LOG.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=MUSIC_COLS); w.writeheader(); w.writerows(keep + rows)
+        music_status(day, beats, keep + rows)
+        return plan
     if log:                              # pick up where the last Story left off
         last = log[-1]
         names_sorted = [b.name for b in order]
@@ -589,6 +615,55 @@ def tame(title):
     return " ".join(out)
 
 
+
+# --- Radha 12/26: screenshots must never post uncropped ---
+def screenshot_crop(data):
+    """Radha 12/26: phone screenshots (Instagram, Eventbrite...) keep only the flyer/photo block.
+    Returns (bytes, note). note='text-only' means there is no picture block worth showing."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    w, h = im.size
+    if h / w < 1.9:                       # not phone-screenshot shaped: leave real flyers alone
+        return data, ""
+    a = np.asarray(im.resize((200, int(200 * h / w))), dtype=np.int16)
+    rows = a.std(axis=(1, 2)) + np.abs(np.diff(a, axis=1)).mean(axis=(1, 2))
+    busy = rows > 18
+    runs, start, gap = [], None, 0
+    for y, b in enumerate(busy):
+        if b:
+            if start is None: start = y
+            gap = 0; end = y
+        elif start is not None:
+            gap += 1
+            if gap > 4: runs.append((start, end)); start = None
+    if start is not None: runs.append((start, end))
+    if not runs: return data, "text-only"
+    s, e = max(runs, key=lambda r: r[1] - r[0])
+    H = a.shape[0]
+    if (e - s) < 0.25 * H: return data, "text-only"
+    if (e - s) > 0.9 * H: return data, ""
+    k = h / H
+    y0, y1 = int(s * k), int((e + 1) * k)
+    col = a[s:e+1]
+    cb = (col.std(axis=(0, 2)) + np.abs(np.diff(col, axis=0)).mean(axis=(0, 2))) > 18
+    xs = np.where(cb)[0]
+    x0, x1 = (int(xs[0] * w / 200), int((xs[-1] + 1) * w / 200)) if len(xs) else (0, w)
+    out = im.crop((x0, y0, x1, y1)); buf = io.BytesIO(); out.save(buf, "JPEG", quality=92)
+    return buf.getvalue(), "cropped"
+
+def art_from(data, title=""):
+    """Every flyer goes through here: phone screenshots are cut down to the flyer; text-only screenshots are left out."""
+    try:
+        data, note = screenshot_crop(data)
+    except Exception as err:
+        print("crop check failed, using as is:", title, err); note = ""
+    if note == "text-only":
+        print("left out (screenshot with no flyer in it):", title); return None
+    if note:
+        print("screenshot cropped:", title)
+    return uri(data, "image/jpeg")
+
 def render(day, out, events, handles):
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -617,15 +692,15 @@ def render(day, out, events, handles):
         art = e.get("_art")
         local = HERE / "flyers" / f"{e.get('id', '')}.jpg"   # Radha 12/18: a flyer saved here is used when Explore doesn't have one yet
         if not art and not e.get("artwork") and e.get("id") and local.exists():
-            art = uri(local.read_bytes(), "image/jpeg")
+            art = art_from(local.read_bytes(), e.get("title"))
         if not art and e.get("_image"):   # Radha 12/23: flyer saved in 4Us storage (already auto-cropped)
             try:
-                art = uri(get(e["_image"]), "image/jpeg")
+                art = art_from(get(e["_image"]), e.get("title"))
             except Exception as err:
                 print("no flyer:", e.get("title"), err)
         if not art and e.get("artwork"):
             try:
-                art = uri(get("https://explore.4us.co" + e["artwork"]["url"]), "image/jpeg")
+                art = art_from(get("https://explore.4us.co" + e["artwork"]["url"]), e.get("title"))
             except Exception as err:
                 print("no flyer:", e.get("title"), err)
         if not art:
