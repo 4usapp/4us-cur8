@@ -429,27 +429,24 @@ def plan_music(day, kind, names, beats):
         fresh = [b for b in order if b.name not in used]
         if fresh:
             order, log = fresh, []       # start the fresh song from its top (Story reuse is fine)
-    if kind not in BIG_POSTS and order:   # Radha 12/26: no song twice in a row; each Story gets a different song,
-        last_used = {}                    # the ones used longest ago (or never) first; a second pass only on very big days
-        last_end = {}
-        for r in log:
+    if kind not in BIG_POSTS and order:   # Radha 12/26 rules: a song plays all the way through across as many Stories
+        last_used = {}                    # as it takes, then it's done. Next song = the one used longest ago (never-used
+        for r in log:                     # first). A song already played never comes back while unplayed ones are left.
             last_used[r["song"]] = r["date"]
-            last_end[r["song"]] = float(r["to_sec"])
         songs = sorted(order, key=lambda b: (last_used.get(b.name, ""), b.name.lower()))
         plan, rows, k = [], [], 0
-        start_at = {b.name: (last_end.get(b.name, 0.0) if last_end.get(b.name, 0.0) + 20 < lens[b.name] else 0.0) for b in songs}
+        b = songs[0]; pos = float(intro_end(b))
         for n in names:
             need = 9.0 if n.endswith(".mp4") else float(STORY_SECONDS)
-            for _ in range(len(songs)):
-                b = songs[k % len(songs)]; k += 1
-                pos = start_at[b.name] or float(intro_end(b))
-                if pos + need > lens[b.name]:
-                    pos = float(intro_end(b))
+            for _ in range(len(songs) + 1):
                 if pos + need <= lens[b.name]:
                     break
+                k += 1; b = songs[k % len(songs)]; pos = float(intro_end(b))   # song finished: next unplayed song
             plan.append((b, pos, need))
             rows.append({"date": day.isoformat(), "post": label, "story": n, "song": b.name, "from_sec": f"{pos:.0f}", "to_sec": f"{pos + need:.0f}"})
-            start_at[b.name] = pos + need + 30          # next time this song comes up, a later part of it
+            pos += need
+        if k >= len(songs):
+            print("WARN every song got used today: some songs played twice. Radha needs to send more songs.")
         keep = [r for r in log if not (r["date"] == day.isoformat() and r["post"] == label)]
         with MUSIC_LOG.open("w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=MUSIC_COLS); w.writeheader(); w.writerows(keep + rows)
