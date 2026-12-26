@@ -1,9 +1,9 @@
 # Radha 12/22: one-off posts at an exact time (LA). One line each: date  time  mode
 # Example: 2026-12-24 17:00 promo:holiday-ad
 # Radha 12/26: Kwanzaa principle card, first thing each morning (Dec 27 to Jan 1; Dec 26 posted by hand)
-2026-12-27 06:00 promo:kwanzaa-d2
-2026-12-28 06:00 promo:kwanzaa-d3
-2026-12-29 06:00 promo:kwanzaa-d4
-2026-12-30 06:00 promo:kwanzaa-d5
-2026-12-31 06:00 promo:kwanzaa-d6
-2027-01-01 06:00 promo:kwanzaa-d7
+# HELD until Radha approves: 2026-12-27 06:00 promo:kwanzaa-d2
+# HELD until Radha approves: 2026-12-28 06:00 promo:kwanzaa-d3
+# HELD until Radha approves: 2026-12-29 06:00 promo:kwanzaa-d4
+# HELD until Radha approves: 2026-12-30 06:00 promo:kwanzaa-d5
+# HELD until Radha approves: 2026-12-31 06:00 promo:kwanzaa-d6
+# HELD until Radha approves: 2027-01-01 06:00 promo:kwanzaa-d7
