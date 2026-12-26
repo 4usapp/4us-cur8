@@ -7,7 +7,7 @@ on:
       since: { description: "only events starting after HH:MM", default: "00:00" }
       skip: { description: "titles to leave out, separated by ;", default: "" }
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,5 +28,10 @@ jobs:
           cp "$(fc-list | grep -i 'Inter' | grep -iv 'extra\|semi' | grep -i 'bold' | head -1 | cut -d: -f1)" f/Inter-Bold.otf
           export FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO=../social/countreel/logo.png REEL_JSON=reel.json
           python ../social/countreel/count_reel.py reel.mp4
-      - uses: actions/upload-artifact@v4
-        with: { name: count-reel, path: out/reel.mp4 }
+      - name: Save it where Radha can preview it (cur8.4us.co/social/promo/count-reel/<day>.mp4); nothing is posted
+        run: |
+          mkdir -p social/promo/count-reel && cp out/reel.mp4 "social/promo/count-reel/$DAY.mp4"
+          git config user.name "4Us robot"; git config user.email "robot@users.noreply.github.com"
+          git add social/promo/count-reel && git commit -q -m "Count Reel preview $DAY" && git pull -q --rebase && git push -q
+        env:
+          DAY: ${{ github.event.inputs.day }}
