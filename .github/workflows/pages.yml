@@ -72,7 +72,7 @@ jobs:
               mkdir -p f
               cp "$(fc-list | grep -i 'Inter.*ExtraBold' | head -1 | cut -d: -f1)" f/Inter-ExtraBold.otf
               cp "$(fc-list | grep -i 'Inter' | grep -iv 'extra\|semi' | grep -i 'bold' | head -1 | cut -d: -f1)" f/Inter-Bold.otf
-              FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO="$GITHUB_WORKSPACE/social/countreel/logo.png" REEL_JSON=reel.json \
+              REEL_DAY="$DAY" FONTDIR=$PWD/f SERIF="$(fc-list | grep -m1 FreeSerifBoldItalic | cut -d: -f1)" LOGO="$GITHUB_WORKSPACE/social/countreel/logo.png" REEL_JSON=reel.json \
                 python "$GITHUB_WORKSPACE/social/countreel/count_reel.py" "$OUT/count-reel.mp4"
               python -c "import json;e=json.load(open('reel.json'));json.dump([{'title':x['title'],'handle':x.get('handle','')} for x in e],open('$OUT/count-reel.json','w'))"
             fi
