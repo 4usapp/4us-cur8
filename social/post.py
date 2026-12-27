@@ -272,6 +272,8 @@ def finish(mode, me):
         post_story(day, man, me["user_id"], now.hour)
 
 def post_daily_reel(day, me):
+    if (pathlib.Path(__file__).parent / "DAILY_REEL_HOLD").exists():   # Radha 12/26: hold until she decides Reels vs carousel
+        print("daily Reel on hold (social/DAILY_REEL_HOLD)"); return
     mark = pathlib.Path(f"/tmp/4us-daily-reel-{day}")
     if mark.exists():
         return
