@@ -281,6 +281,10 @@ def post_daily_reel(day, me):
         evs = json.loads(urllib.request.urlopen(f"{SITE}/{day}/count-reel.json?t={int(time.time())}", timeout=30).read())
     except Exception as e:
         print("no daily Reel built for", day, str(e)[:100]); return
+    try:   # Radha 12/26: never post a silent Reel
+        urllib.request.urlopen(f"{SITE}/{day}/count-reel-music.txt?t={int(time.time())}", timeout=30).read()
+    except Exception:
+        print("daily Reel has no song yet: not posting"); return
     n = len(evs)
     head = f"{n} LA events today in {n} seconds"
     if already_posted(head[:60], me):
@@ -343,7 +347,13 @@ def post_promo(name, me):
         if (d / "STORIES_POSTED").exists():
             print("promo Stories already went out"); return
         for s in p["stories"]:
-            base = {"media_type": "STORIES", "video_url": f"{site}/{s['file']}"}
+            f = s["file"]; fm = f.replace(".mp4", "-music.mp4")   # Radha 12/26: no silent Stories: the song version when the build made one
+            if (d / fm).exists() or (d / f).exists():
+                try:
+                    urllib.request.urlopen(urllib.request.Request(f"{site}/{fm}", method="HEAD"), timeout=30); f = fm
+                except Exception:
+                    pass
+            base = {"media_type": "STORIES", "video_url": f"{site}/{f}"}
             tags = [{"username": h.lstrip("@")} for h in s.get("tags", [])]
             try:
                 c = api("POST", f"{me}/media", **base, user_tags=json.dumps(tags)) if tags else api("POST", f"{me}/media", **base)

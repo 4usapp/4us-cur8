@@ -78,6 +78,16 @@ jobs:
             fi
             cd "$GITHUB_WORKSPACE"
           fi
+      - name: Songs under the Reel and Stories-only promos, then save the music log (Radha 12/26 - nothing silent)
+        continue-on-error: true
+        run: |
+          DAY=$(TZ=America/Los_Angeles date +%F)
+          python social/countreel/reel_music.py reel "$DAY" "social/preview/$DAY/count-reel.mp4" || true
+          python social/countreel/reel_music.py promos "$DAY" || true
+          if [ -n "$(git status --porcelain social/music-log.csv)" ]; then
+            git config user.name "4Us robot"; git config user.email "robot@users.noreply.github.com"
+            git add social/music-log.csv && git commit -m "Music log [skip ci]" && (git pull --rebase -q && git push -q) || echo "music log not saved this time"
+          fi
       - name: Songs under one-off promo Stories (social/promo/*)
         continue-on-error: true
         run: python social/promo_music.py
