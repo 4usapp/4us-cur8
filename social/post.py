@@ -265,7 +265,7 @@ def finish(mode, me):
         if carousel_ok(day, now):
             post_carousels(day, man, me["user_id"])
     elif mode == "story":
-        # Radha 12/26: no more daily carousels on the grid. The day's events go out as ONE Reel (Reels tab only, not the grid),
+        # Radha 12/26: no more daily carousels. The day's events go out as ONE Reel (on the grid too since 12/28),
         # after her Approve in the hub or at 11 AM, and as single-event Stories tagging each organizer.
         if now.hour >= 9 and carousel_ok(day, now):
             post_daily_reel(day, me["user_id"])
@@ -293,7 +293,7 @@ def post_daily_reel(day, me):
     cap = (f"{head} ✨\nEvery one is on the 4Us app. Save this and send it to your crew 👇\n\n" + "\n".join(lines) +
            "\n\nThrowing something? Drop it in the Box: link in bio.\n\n#Made4Us #WhereCultureConnects #LAevents #BlackLA")
     c = api("POST", f"{me}/media", media_type="REELS", video_url=f"{SITE}/{day}/count-reel.mp4", caption=cap,
-            share_to_feed="false", thumb_offset="900")
+            share_to_feed="true", thumb_offset="900")   # Radha 12/28: daily Reel shows on the grid too
     wait_ready(c["id"], tries=80)
     print("posted daily Reel", api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
     mark.write_text("1")
