@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-27",
+ "checked": "2026-12-29",
  "songs": 36,
- "never_used": 7,
- "not_used_2_weeks": 7,
+ "never_used": 5,
+ "not_used_2_weeks": 5,
  "weekend_instrumentals_left": 18,
- "low": false,
- "message": ""
+ "low": true,
+ "message": "Send more music: 5 songs not used in 2 weeks, 18 fresh instrumentals for the weekend post"
 }
