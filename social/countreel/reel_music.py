@@ -55,6 +55,22 @@ def beats():
     return sorted(render.BEATS_CACHE.glob("*.m4a")) if render.BEATS_CACHE.exists() else []
 
 
+# Radha 12/27: Kwanzaa posts get groovy, jazzy songs she picks. Any song in the Story Beats folder whose
+# name starts with "Kwanzaa" is used for the Kwanzaa cards and for the daily Reel Dec 26 to Jan 1.
+# No such songs yet: the usual rotation.
+def is_kwanzaa_song(b):
+    return b.name.lower().startswith("kwanzaa")
+
+
+def kwanzaa_day(day):
+    return day[5:] >= "12-26" or day[5:] == "01-01"
+
+
+def for_kwanzaa(bs):
+    ks = [b for b in bs if is_kwanzaa_song(b)]
+    return ks or bs
+
+
 def reel(day, path):
     path = pathlib.Path(path)
     ok = path.with_name(path.stem + "-music.txt")
@@ -66,6 +82,8 @@ def reel(day, path):
     if not bs:
         print("reel music: no songs cached; the Reel stays unposted"); return
     length = render.media_seconds(path)
+    if kwanzaa_day(day):
+        bs = for_kwanzaa(bs)
     track, at = pick(day, "Daily Reel", length, bs, render.music_log())
     if not track:
         print("reel music: no song long enough"); return
@@ -86,12 +104,18 @@ def promos(day):
         d = promo.parent; p = json.loads(promo.read_text())
         if not p.get("stories_only") or (d / "STORIES_POSTED").exists():
             continue
+        kw = d.name.startswith("kwanzaa")
+        use = for_kwanzaa(bs) if kw else bs
         for s in p.get("stories", []):
             src = d / s["file"]; dst = d / s["file"].replace(".mp4", "-music.mp4")
+            if dst.exists() and kw and any(is_kwanzaa_song(b) for b in use):
+                had = [r["song"] for r in render.music_log() if r["post"] == "Promo " + d.name]
+                if not had or not had[-1].lower().startswith("kwanzaa"):
+                    dst.unlink()   # made before her Kwanzaa songs arrived: redo it with one of them
             if not src.exists() or dst.exists() or has_audio(src):
                 continue
             length = render.media_seconds(src) or 7.0
-            track, at = pick(day, "Promo " + d.name, length, bs, render.music_log() + rows)
+            track, at = pick(day, "Promo " + d.name, length, use, render.music_log() + rows)
             if not track:
                 continue
             mux(src, track, at, length, dst)
