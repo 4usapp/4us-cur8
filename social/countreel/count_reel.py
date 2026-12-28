@@ -300,3 +300,26 @@ p.stdin.close(); p.wait()
 if p.returncode == 0:
     os.replace(tmp, out)
 print('events', N, 'seconds', round(total / FPS, 1), 'theme', TH['name'])
+
+# Radha 12/27: during Kwanzaa (Dec 26 to Jan 1) the Reel opens on that day's principle card (first frame + cover)
+def kwanzaa_card_day(d):
+    if d.month == 12 and 26 <= d.day <= 31: return d.day - 25
+    if d.month == 1 and d.day == 1: return 7
+    return 0
+kd = kwanzaa_card_day(DAY)
+card_mp4 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'promo', f'kwanzaa-d{kd}', 'story.mp4')
+if kd and p.returncode == 0 and os.path.exists(card_mp4) and not os.environ.get('NO_KWANZAA_CARD'):
+    enc = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', str(FPS)]
+    head, both, lst = out + '.card.mp4', out + '.both.mp4', out + '.list.txt'
+    # the card fully drawn (its last second), held 2.5 s, fading into the countdown
+    r1 = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-sseof', '-0.4', '-i', card_mp4, '-frames:v', '1', '-f', 'image2', out + '.card.png'])
+    r2 = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', out + '.card.png', '-vf',
+                         f'scale={W}:{H},format=yuv420p,loop=-1:1,trim=duration=2.5,fade=t=out:st=2.2:d=0.3', *enc, '-an', head])
+    if r1.returncode == 0 and r2.returncode == 0:
+        with open(lst, 'w') as fh:
+            fh.write(f"file '{os.path.abspath(head)}'\nfile '{os.path.abspath(out)}'\n")
+        r3 = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', both])
+        if r3.returncode == 0:
+            os.replace(both, out); print('Kwanzaa card day', kd, 'opens the Reel')
+    for x in (head, lst, out + '.card.png'):
+        if os.path.exists(x): os.remove(x)
