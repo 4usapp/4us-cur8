@@ -137,16 +137,29 @@ def post_carousels(day, man, me, folder=None):
         time.sleep(90)
     return posted
 
+# Radha 12/29: promo / Kwanzaa / coming-up Stories are not part of the day's event Stories. They used to be counted as if
+# they were, so the robot thought one event Story was already up and skipped it (Monday Night Vibes went missing).
+def extra_file(day):
+    return pathlib.Path(f"/tmp/4us-extra-stories-{day}")
+
+def note_extra(pub, day=None):
+    sid = (pub or {}).get("id") if isinstance(pub, dict) else pub
+    if sid:
+        with open(extra_file(day or dt.datetime.now(LA).date()), "a") as f:
+            f.write(str(sid) + "\n")
+
 def stories_posted_today(me, day):
-    """How many Stories @made.4us.co has up from today (LA time). GitHub sometimes skips a scheduled run, so each run catches up."""
+    """How many of the day's event Stories @made.4us.co has up from today (LA time), leaving out promo / extra Stories.
+    GitHub sometimes skips a scheduled run, so each run catches up."""
     try:
         data = api("GET", f"{me}/stories", fields="id,timestamp").get("data", [])
     except SystemExit as e:
         print("could not read today's Stories:", str(e)[:150]); return None
+    extra = set(extra_file(day).read_text().split()) if extra_file(day).exists() else set()
     n = 0
     for x in data:
         ts = dt.datetime.strptime(x["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc).astimezone(LA)
-        n += ts.date() == day
+        n += ts.date() == day and str(x.get("id")) not in extra
     return n
 
 def post_story(day, man, me, hour):
@@ -206,6 +219,8 @@ def post_one_story(day, man, me, idx, folder=None):
             raise
     wait_ready(c["id"])
     pub = api("POST", f"{me}/media_publish", creation_id=c["id"])
+    if folder:                        # the weekend / coming-up cover Story is extra, not one of the day's event Stories
+        note_extra(pub)
     print("posted story", name, pub.get("id"))
 
 def main():
@@ -361,7 +376,8 @@ def post_promo(name, me):
                 print("tags rejected, posting without them:", str(e)[:200])
                 c = api("POST", f"{me}/media", **base)
             wait_ready(c["id"], tries=80)
-            print("posted promo story", s["file"], api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+            pub = api("POST", f"{me}/media_publish", creation_id=c["id"]); note_extra(pub)
+            print("posted promo story", s["file"], pub.get("id"))
             time.sleep(20)
         return
     marker = p["caption"].split("\n")[0][:60]
@@ -384,7 +400,8 @@ def post_promo(name, me):
             print("no music version for", s, "(posting the silent one)")
         c = api("POST", f"{me}/media", media_type="STORIES", video_url=f"{site}/{s}")
         wait_ready(c["id"])
-        print("posted promo story", s, api("POST", f"{me}/media_publish", creation_id=c["id"]).get("id"))
+        pub = api("POST", f"{me}/media_publish", creation_id=c["id"]); note_extra(pub)
+        print("posted promo story", s, pub.get("id"))
         time.sleep(20)
 
 REELS_SITE = os.environ.get("REELS_SITE", "https://cur8.4us.co/social/reels")
