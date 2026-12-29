@@ -806,6 +806,9 @@ window.draw(0);
             pg.evaluate("fan()")
             pg.screenshot(path=str(out / f"{base}.jpg"), type="jpeg", quality=92)   # still cover: fanned deck of this post's events
             if VIDEO:
+                # Radha 12/29: a fresh page for the video. Loading the same page again kept the old script ("cards" was already
+                # declared), so the orbit never moved and one flyer sat stuck in the top-left corner.
+                pg.close(); pg = br.new_page(viewport={"width": W, "height": H})
                 pg.set_content(doc(W, H, day, body), wait_until="load")
                 pg.wait_for_timeout(300)
                 import subprocess, tempfile
