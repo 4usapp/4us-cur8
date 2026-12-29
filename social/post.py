@@ -259,6 +259,23 @@ def finish(mode, me):
         wait_ready(c["id"])
         print("Draft ready (not published): posting permission works")
         return
+    if mode.startswith("discover:"):      # Radha 12/29: read-only test: can we read an organizer's public posts / a hashtag?
+        who = mode.split(":", 1)[1]
+        if who.startswith("#"):
+            try:
+                h = api("GET", "ig_hashtag_search", user_id=me["user_id"], q=who[1:]).get("data", [{}])[0].get("id")
+                r = api("GET", f"{h}/recent_media", user_id=me["user_id"], fields="caption,permalink,timestamp", limit="5")
+                print("hashtag OK:", len(r.get("data", [])), "posts;", [x.get("permalink") for x in r.get("data", [])][:3])
+            except SystemExit as e:
+                print("hashtag NOT allowed:", str(e)[:300])
+            return
+        try:
+            r = api("GET", me["user_id"], fields=f"business_discovery.username({who}){{username,media.limit(5){{caption,permalink,timestamp}}}}")
+            m = r.get("business_discovery", {}).get("media", {}).get("data", [])
+            print("discovery OK:", who, len(m), "posts;", [(x.get("timestamp"), (x.get("caption") or "")[:60]) for x in m][:3])
+        except SystemExit as e:
+            print("discovery NOT allowed:", str(e)[:300])
+        return
     if mode.startswith("promo:"):
         return post_promo(mode.split(":", 1)[1], me["user_id"])
     now = dt.datetime.now(LA)
