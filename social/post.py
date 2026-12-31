@@ -319,6 +319,8 @@ def post_daily_reel(day, me):
         print("daily Reel has no song yet: not posting"); return
     n = len(evs)
     head = f"{n} LA events today in {n} seconds"
+    if (pathlib.Path(__file__).parent / "newera" / f"{day}.mp4").exists():   # Radha 12/30: New Era daily Reels, Dec 31 - Jan 3
+        head = f"Welcome to the New Era: {n} LA events today"
     if already_posted(head[:60], me):
         mark.write_text("1"); print("daily Reel already posted"); return
     lines = [f"🔸 {x['title']} {x['handle']}".rstrip() for x in evs if x.get("handle")][:20]
