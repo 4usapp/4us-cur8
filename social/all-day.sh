@@ -28,7 +28,7 @@ while :; do
       done < social/timed-posts.txt
     fi
     # Radha 12/31: at the end of the day the robot's daily grid posts come down (presenter videos and brand posts stay)
-    if [ -z "$CLEAN_TRIED" ] && due 2050; then CLEAN_TRIED=1; python social/post.py cleanup-today || echo "clean-up failed"; fi
+    # (12/31: Instagram does not let the robot delete posts, so the nightly clean-up is off)
     # Radha 12/15: Thursday noon = the presenter Reel, or the weekend carousel when there is no Reel (it never double-posts)
     # Radha 12/17: one try per run, and never once social/reels/<day>/POSTED exists (it reposted 6 times after a delete)
     if [ -z "$REEL_TRIED" ] && [ "$(TZ=America/Los_Angeles date +%u)" = 4 ] && due 1211 && [ ! -f "social/reels/$(TZ=America/Los_Angeles date +%F)/POSTED" ]; then
