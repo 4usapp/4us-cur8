@@ -132,6 +132,8 @@ def presenter(day):
     if not j.exists() or (d / "POSTED").exists():
         return
     r = json.loads(j.read_text()); src = d / r["video"]; dst = d / "reel-music.mp4"
+    if r.get("music") == "added":   # the song is already under her voice
+        return
     if not src.exists() or dst.exists():
         return
     bs = beats()
