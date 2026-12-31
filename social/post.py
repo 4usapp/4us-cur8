@@ -426,7 +426,7 @@ def post_promo(name, me):
         time.sleep(20)
 
 DAILY_HEADS = ("Today in LA ✦", "The weekend ✦", "Coming up in LA ✦", "Welcome to the New Era:", "Habari gani?", "Kwanzaa day ")
-DAILY_RE = re.compile(r"^\d+ LA (Christmas )?events (today|tonight) in \d+ seconds")
+DAILY_RE = re.compile(r"^\d+ LA (Christmas )?events( today| tonight)? in \d+ seconds")
 def is_daily(cap):
     first = (cap or "").split("\n")[0].strip()
     return first.startswith(DAILY_HEADS) or bool(DAILY_RE.match(first))
