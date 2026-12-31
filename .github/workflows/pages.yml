@@ -88,6 +88,7 @@ jobs:
           DAY=$(TZ=America/Los_Angeles date +%F)
           python social/countreel/reel_music.py reel "$DAY" "social/preview/$DAY/count-reel.mp4" || true
           python social/countreel/reel_music.py promos "$DAY" || true
+          for D in $(ls social/reels 2>/dev/null); do python social/countreel/reel_music.py presenter "$D" || true; done   # Radha 12/30
           if [ -n "$(git status --porcelain social/music-log.csv)" ]; then
             git config user.name "4Us robot"; git config user.email "robot@users.noreply.github.com"
             git add social/music-log.csv && git commit -m "Music log [skip ci]" && (git pull --rebase -q && git push -q) || echo "music log not saved this time"

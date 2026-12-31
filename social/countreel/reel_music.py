@@ -125,7 +125,35 @@ def promos(day):
         write_log(rows)
 
 
+def presenter(day):
+    """Radha 12/30: a never-used instrumental under the presenter's voice (voice stays on top).
+    Writes social/reels/<day>/reel-music.mp4 (served, not committed); the robot posts that one when it exists."""
+    d = HERE.parent / "reels" / day; j = d / "reel.json"
+    if not j.exists() or (d / "POSTED").exists():
+        return
+    r = json.loads(j.read_text()); src = d / r["video"]; dst = d / "reel-music.mp4"
+    if not src.exists() or dst.exists():
+        return
+    bs = beats()
+    tags = render.song_tags(bs) if bs else {}
+    inst = [b for b in bs if tags.get(b.name) is False] or bs
+    if not inst:
+        print("presenter music: no songs cached"); return
+    length = render.media_seconds(src)
+    track, at = pick(day, "Presenter Reel", length, inst, render.music_log())
+    if not track:
+        print("presenter music: no song long enough"); return
+    fc = (f"[1:a]atrim={at:.2f}:{at + length:.2f},asetpts=PTS-STARTPTS,volume=0.16,afade=t=in:d=0.8,"
+          f"afade=t=out:st={max(0.1, length - 2.0):.2f}:d=2.0[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-i", str(track), "-filter_complex", fc,
+                    "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(dst)], check=True)
+    write_log([{"date": day, "post": "Presenter Reel", "story": "reel.mp4", "song": track.name, "from_sec": f"{at:.0f}", "to_sec": f"{at + length:.0f}"}])
+    print("presenter music:", track.name, f"{at:.0f}-{at + length:.0f}s")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "presenter":
+        presenter(sys.argv[2]); sys.exit()
     if sys.argv[1] == "reel":
         reel(sys.argv[2], sys.argv[3])
     else:

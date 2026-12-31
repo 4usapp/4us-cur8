@@ -434,10 +434,17 @@ def post_reel(day, me):
     if (d / "POSTED").exists():          # Radha 12/17: once out, never again (even if it is deleted from Instagram)
         print("reel already went out today (POSTED file)"); return True
     r = json.loads((d / "reel.json").read_text())
+    if str(r.get("approved_by", "")).upper().startswith("PENDING"):   # Radha 12/26: nothing goes out before she approves it
+        print("presenter Reel waiting for Radha's approval"); return True
     marker = r["caption"].split("\n")[1][:60]
     if already_posted(marker, me):
         print("reel already posted"); return True
-    params = dict(media_type="REELS", video_url=f"{REELS_SITE}/{day}/{r['video']}", caption=r["caption"], share_to_feed="true")
+    vid = r["video"]
+    try:   # Radha 12/30: the version with a song under her voice, when the site has it
+        urllib.request.urlopen(f"{REELS_SITE}/{day}/reel-music.mp4", timeout=30).close(); vid = "reel-music.mp4"
+    except Exception:
+        pass
+    params = dict(media_type="REELS", video_url=f"{REELS_SITE}/{day}/{vid}", caption=r["caption"], share_to_feed="true")
     if r.get("cover"): params["cover_url"] = f"{REELS_SITE}/{day}/{r['cover']}"
     if r.get("collaborators"): params["collaborators"] = json.dumps(r["collaborators"])
     try:
