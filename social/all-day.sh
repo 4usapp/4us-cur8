@@ -27,6 +27,8 @@ while :; do
         if [ "$D" = "$TODAY" ] && [ -z "${!K}" ] && due "$((10#$T))"; then eval "$K=1"; python social/post.py "$M" || echo "timed post $M failed"; fi
       done < social/timed-posts.txt
     fi
+    # Radha 12/31: at the end of the day the robot's daily grid posts come down (presenter videos and brand posts stay)
+    if [ -z "$CLEAN_TRIED" ] && due 2050; then CLEAN_TRIED=1; python social/post.py cleanup-today || echo "clean-up failed"; fi
     # Radha 12/15: Thursday noon = the presenter Reel, or the weekend carousel when there is no Reel (it never double-posts)
     # Radha 12/17: one try per run, and never once social/reels/<day>/POSTED exists (it reposted 6 times after a delete)
     if [ -z "$REEL_TRIED" ] && [ "$(TZ=America/Los_Angeles date +%u)" = 4 ] && due 1211 && [ ! -f "social/reels/$(TZ=America/Los_Angeles date +%F)/POSTED" ]; then

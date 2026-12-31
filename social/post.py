@@ -276,6 +276,8 @@ def finish(mode, me):
         except SystemExit as e:
             print("discovery NOT allowed:", str(e)[:300])
         return
+    if mode in ("cleanup", "cleanup-today"):     # Radha 12/31: daily feed posts come off the grid once their day is over
+        return cleanup_feed(me["user_id"], include_today=(mode == "cleanup-today"))
     if mode.startswith("promo:"):
         return post_promo(mode.split(":", 1)[1], me["user_id"])
     now = dt.datetime.now(LA)
@@ -422,6 +424,37 @@ def post_promo(name, me):
         pub = api("POST", f"{me}/media_publish", creation_id=c["id"]); note_extra(pub)
         print("posted promo story", s, pub.get("id"))
         time.sleep(20)
+
+DAILY_HEADS = ("Today in LA ✦", "The weekend ✦", "Coming up in LA ✦", "Welcome to the New Era:", "Habari gani?", "Kwanzaa day ")
+DAILY_RE = re.compile(r"^\d+ LA (Christmas )?events (today|tonight) in \d+ seconds")
+def is_daily(cap):
+    first = (cap or "").split("\n")[0].strip()
+    return first.startswith(DAILY_HEADS) or bool(DAILY_RE.match(first))
+def cleanup_feed(me, include_today=False):
+    """Radha 12/31: delete the robot's daily grid posts (daily carousels, countdown Reels, Kwanzaa cards) from past days.
+    Presenter videos, pinned/brand posts and anything else are never touched."""
+    today = dt.datetime.now(LA).date()
+    after, gone, kept = None, 0, 0
+    while True:
+        q = dict(fields="id,caption,timestamp,media_product_type", limit="50")
+        if after: q["after"] = after
+        r = api("GET", f"{me}/media", **q)
+        for m in r.get("data", []):
+            d = dt.datetime.strptime(m["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc).astimezone(LA).date()
+            old = d < today or (include_today and d <= today)
+            if is_daily(m.get("caption")) and old:
+                try:
+                    api("DELETE", m["id"]); gone += 1
+                    print("deleted", d, (m.get("caption") or "").split("\n")[0][:60])
+                except SystemExit as e:
+                    print("could not delete", m["id"], str(e)[:200])
+                    if gone == 0: return
+                time.sleep(2)
+            else:
+                kept += 1
+        after = r.get("paging", {}).get("cursors", {}).get("after")
+        if not after or not r.get("paging", {}).get("next"): break
+    print(f"clean-up done: {gone} deleted, {kept} kept")
 
 REELS_SITE = os.environ.get("REELS_SITE", "https://cur8.4us.co/social/reels")
 
