@@ -447,15 +447,32 @@ def post_reel(day, me):
     params = dict(media_type="REELS", video_url=f"{REELS_SITE}/{day}/{vid}", caption=r["caption"], share_to_feed="true")
     if r.get("cover"): params["cover_url"] = f"{REELS_SITE}/{day}/{r['cover']}"
     if r.get("collaborators"): params["collaborators"] = json.dumps(r["collaborators"])
-    try:
-        c = api("POST", f"{me}/media", **params)
-    except SystemExit as e:              # a collab invite can be refused; the Reel still goes out without it
-        if "collaborators" not in params: raise
-        print("collab invite refused, posting without it:", e); params.pop("collaborators")
-        c = api("POST", f"{me}/media", **params)
+    if r.get("user_tags"):               # Radha 12/30: everyone in the Reel gets tagged
+        params["user_tags"] = json.dumps([{"username": h.lstrip("@")} for h in r["user_tags"][:20]])
+    c = None
+    for drop in (None, "user_tags", "collaborators"):   # a refused tag or collab invite never stops the Reel
+        if drop: params.pop(drop, None)
+        try:
+            c = api("POST", f"{me}/media", **params); break
+        except SystemExit as e:
+            print("Reel create refused" + (f" (without {drop})" if drop else "") + ":", str(e)[:200])
+    if c is None:
+        raise SystemExit("Reel could not be created")
     wait_ready(c["id"], tries=80)
     pub = api("POST", f"{me}/media_publish", creation_id=c["id"])
     print("posted reel", pub.get("id"))
+    (d / "POSTED").write_text(str(pub.get("id")))
+    for s in r.get("stories", []):       # Radha 12/30: Story version, one per event, each tagging its own people
+        base = {"media_type": "STORIES", "video_url": f"{REELS_SITE}/{day}/{s['file']}"}
+        tags = [{"username": h.lstrip("@")} for h in s.get("tags", [])]
+        try:
+            c = api("POST", f"{me}/media", **base, user_tags=json.dumps(tags)) if tags else api("POST", f"{me}/media", **base)
+        except SystemExit as e:
+            print("story tags refused, posting without them:", str(e)[:200]); c = api("POST", f"{me}/media", **base)
+        wait_ready(c["id"], tries=80)
+        p2 = api("POST", f"{me}/media_publish", creation_id=c["id"]); note_extra(p2)
+        print("posted presenter story", s["file"], p2.get("id"))
+        time.sleep(20)
     return True
 
 def post_extra(kind, day, me):
