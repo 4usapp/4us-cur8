@@ -162,10 +162,25 @@ def stories_posted_today(me, day):
         n += ts.date() == day and str(x.get("id")) not in extra
     return n
 
+STORY_CAP = int(os.environ.get("STORY_CAP", "18"))
+def publish_room(me, reserve=0):
+    """Radha 1/1: Instagram allows a fixed number of robot posts per 24 hours (Stories count). True if there is room
+    beyond `reserve` posts. If Instagram won't say, assume there is room."""
+    try:
+        r = api("GET", f"{me}/content_publishing_limit", fields="quota_usage,config")
+        d = (r.get("data") or [{}])[0]
+        used = int(d.get("quota_usage") or 0); total = int((d.get("config") or {}).get("quota_total") or 50)
+        print(f"Instagram posts in the last 24h: {used} of {total}")
+        return used < total - reserve
+    except SystemExit as e:
+        print("could not read the posting limit:", str(e)[:120]); return True
+
 def post_story(day, man, me, hour):
     if (pathlib.Path(__file__).parent / f"STORIES_HOLD_{day}").exists():   # Radha 12/16: today's Stories stay as they are
         print("Stories held for", day); return
-    stories = man.get("stories", [])
+    stories = man.get("stories", [])[:STORY_CAP]       # Radha 1/1: cap Stories so Instagram's daily post limit never blocks the feed
+    if not publish_room(me, reserve=8):
+        print("Stories paused: keeping room under Instagram's daily post limit for feed posts"); return
     slots = STORY_END_HOUR - STORY_START_HOUR + 1
     per = max(1, -(-len(stories) // slots))          # busy days: a few Stories per hour so all fit
     slot = hour - STORY_START_HOUR
