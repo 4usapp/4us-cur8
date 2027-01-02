@@ -706,6 +706,10 @@ def render(day, out, events, handles):
                       "venue": clean(e.get("venue") or e.get("city") or ""), "way": way_in(e),
                       "handle": handles.get(e.get("id", ""), "") or HANDLES_BY_NAME.get(series_key(e.get("title"), e.get("ticketUrl") or ""), "") or HANDLES_BY_NAME.get(series_key(e.get("title")), ""), "art": art, "hour": e["_start"].hour})
     items = dedupe(items)
+    if KIND == "ahead":   # Radha 1/1/2027: Coming up only promotes events with an organizer tag (Muse picks come with theirs)
+        items = [it for it in items if it["handle"]]
+        if not items:
+            print("Coming up: no tagged events, nothing to post")
     man = {"date": day.isoformat(), "carousel": [], "stories": [], "events": []}
     with sync_playwright() as p:
         br = p.chromium.launch()
