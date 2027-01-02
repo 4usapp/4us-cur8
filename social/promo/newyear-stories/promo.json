@@ -1,0 +1,11 @@
+{
+ "note": "Radha 1/2/27: the 3 New Year feature videos as Stories with a song baked in (never-used song from Story Beats). Posted by hand: post.yml mode promo:newyear-stories",
+ "stories_only": true,
+ "add_music": true,
+ "song": "ScreenRecording_12-30-2026_19-36-30_1-1lXL7ZVl.m4a",
+ "stories": [
+  {"file": "story-1-run-the-night.mp4"},
+  {"file": "story-2-hosting.mp4"},
+  {"file": "story-3-going-out.mp4"}
+ ]
+}

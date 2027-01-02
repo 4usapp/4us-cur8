@@ -10,11 +10,13 @@ def main():
         print("promo music: no songs cached, Stories stay silent"); return
     for promo in sorted((pathlib.Path(__file__).parent / "promo").glob("*/promo.json")):
         d = promo.parent; p = json.loads(promo.read_text())
-        if p.get("stories_only"):   # Radha 12/24: these Stories already carry their own songs
+        if p.get("stories_only") and not p.get("add_music"):   # Radha 12/24: these Stories already carry their own songs
             continue
-        track = beats[sum(map(ord, d.name)) % len(beats)]
+        # Radha 1/2/27: a set can name its song (a never-used one from the Story Beats folder)
+        track = next((b for b in beats if b.name == p.get("song")), None) or beats[sum(map(ord, d.name)) % len(beats)]
         at = render.intro_end(track) if hasattr(render, "intro_end") else 0
         for name in p.get("stories", []):
+            name = name["file"] if isinstance(name, dict) else name
             src = d / name; dst = d / name.replace(".mp4", "-music.mp4")
             if not src.exists() or dst.exists():
                 continue
